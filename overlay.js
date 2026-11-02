@@ -29,12 +29,13 @@
 
   function updateFocusState() {
     const currentNavHover = currentNavItemIsHovered();
+    const interactiveFocus = hoveredTargets.size > 0 || focusedTargets.size > 0;
     const focusOverlay = !currentNavHover && (
       rapidlyScrolling
-      || hoveredTargets.size > 0
-      || focusedTargets.size > 0
+      || interactiveFocus
     );
     root.classList.toggle('focus-on-overlay', focusOverlay);
+    root.classList.toggle('focus-on-scroll', focusOverlay && rapidlyScrolling && !interactiveFocus);
     root.classList.toggle('focus-on-content', !focusOverlay);
   }
 

@@ -35,6 +35,11 @@
   let sectionGap = 0;
   let transitionTravel = [];
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  const wheelScroll = window.createWheelScroll?.({
+    isEnabled: () => document.body.classList.contains('project-natural-layout'),
+    onInput: () => cancelNavigation(false),
+    onIdle: scheduleSectionSnap
+  });
 
   function rootNumber(name, fallback) {
     const value = parseFloat(getComputedStyle(root).getPropertyValue(name));
@@ -148,7 +153,8 @@
     sectionSnapTimer = 0;
   }
 
-  function cancelNavigation() {
+  function cancelNavigation(cancelWheel = true) {
+    if (cancelWheel) wheelScroll?.cancel();
     cancelSectionSnap();
     if (navigationFrame) cancelAnimationFrame(navigationFrame);
     navigationFrame = 0;
@@ -156,16 +162,17 @@
 
   function scheduleSectionSnap() {
     cancelSectionSnap();
-    if (navigationFrame || pointerActive || touchActive) return;
+    if (navigationFrame || pointerActive || touchActive || wheelScroll?.active) return;
     sectionSnapTimer = setTimeout(() => {
       sectionSnapTimer = 0;
-      if (navigationFrame || pointerActive || touchActive) return;
+      if (navigationFrame || pointerActive || touchActive || wheelScroll?.active) return;
       const pageScroll = clamp(scrollY - pageTop(), 0, maximumScroll());
       const { index, progress } = timelineState(pageScroll);
       // Leave reading, content scrolling, and cinematic
       // scene progress at the user's position. Only settle transitions.
       if (progress <= 0 || progress >= 1) return;
-      const boundary = progress < 0.5
+      const goBack = wheelScroll?.direction ? wheelScroll.direction < 0 : progress < 0.5;
+      const boundary = goBack
         ? blockPosition(index) + blockHold(index)
         : blockPosition(index + 1);
       animateNavigation(pageTop() + boundary);
@@ -342,7 +349,7 @@
     if (!frame) frame = requestAnimationFrame(render);
     scheduleSectionSnap();
   }, { passive: true });
-  addEventListener('wheel', cancelNavigation, { passive: true });
+  if (!wheelScroll) addEventListener('wheel', cancelNavigation, { passive: true });
   addEventListener('touchstart', () => {
     touchActive = true;
     cancelNavigation();

@@ -3,7 +3,14 @@
   --overlay-unfocused-opacity: 0.7;
   --overlay-unfocused-blur: 5px;
   --content-overlay-focus-blur: 25px;
+  --content-scroll-blur: 0px;
   --overlay-focus-transition: 300ms;
+}
+
+/* Scroll-speed focus has its own blur amount; hover and keyboard focus use
+   the normal overlay focus setting. This also covers the galaxy layers. */
+html.focus-on-overlay.focus-on-scroll {
+  --content-overlay-focus-blur: var(--content-scroll-blur);
 }
 
 .site-overlay {

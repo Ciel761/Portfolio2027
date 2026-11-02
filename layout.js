@@ -40,6 +40,19 @@
 
   const blockStart = index => blockStarts[index] || 0;
   const blockHold = index => blockHolds[index] || 0;
+  const wheelScroll = window.createWheelScroll?.({
+    isEnabled: () => layoutReady && root.classList.contains('block-layout'),
+    onInput: () => { cancelCardSnap(false); cancelSectionNavigation(false); },
+    onIdle: scheduleCardSnap
+  });
+
+  function snapIndex(position) {
+    // A wheel notch should advance to the next stop instead of repeatedly
+    // returning to the previous card. Trackpads retain nearest-stop settling.
+    if (wheelScroll?.direction > 0) return Math.ceil(position - 0.001);
+    if (wheelScroll?.direction < 0) return Math.floor(position + 0.001);
+    return Math.round(position);
+  }
 
   function timelineState(distance) {
     // An unmeasured timeline must never fall through to the terminal section.
@@ -58,7 +71,8 @@
     return { index: blocks.length - 1, progress: 0 };
   }
 
-  function cancelCardSnap() {
+  function cancelCardSnap(cancelWheel = true) {
+    if (cancelWheel) wheelScroll?.cancel();
     clearTimeout(cardSnapTimer);
     cardSnapTimer = 0;
     if (cardSnapFrame) cancelAnimationFrame(cardSnapFrame);
@@ -69,6 +83,7 @@
     cancelCardSnap();
     const start = scrollY;
     const distance = target - start;
+    if (Math.abs(distance) < 0.5) return;
     const duration = Math.max(0, rootNumber('--card-snap-duration', 120));
     if (reduced.matches || duration === 0 || Math.abs(distance) < 0.5) {
       scrollTo({ top: target, behavior: 'auto' });
@@ -87,7 +102,8 @@
     cardSnapFrame = requestAnimationFrame(tick);
   }
 
-  function cancelSectionNavigation() {
+  function cancelSectionNavigation(cancelWheel = true) {
+    if (cancelWheel) wheelScroll?.cancel();
     if (sectionNavFrame) cancelAnimationFrame(sectionNavFrame);
     sectionNavFrame = 0;
   }
@@ -127,6 +143,7 @@
   }
 
   function measure() {
+    wheelScroll?.cancel();
     const style = getComputedStyle(root);
     const number = (name, fallback) => {
       const value = parseFloat(style.getPropertyValue(name));
@@ -314,9 +331,11 @@
 
   function scheduleCardSnap() {
     clearTimeout(cardSnapTimer);
-    if (!layoutReady) return;
+    if (!layoutReady || cardSnapFrame || sectionNavFrame || wheelScroll?.active) return;
     cardSnapTimer = setTimeout(() => {
-      if (!root.classList.contains('block-layout') || !blockHolds.length) return;
+      cardSnapTimer = 0;
+      if (cardSnapFrame || sectionNavFrame || wheelScroll?.active
+        || !root.classList.contains('block-layout') || !blockHolds.length) return;
       const distance = Math.max(0, -main.getBoundingClientRect().top);
       const { index, progress } = timelineState(distance);
       if (progress > 0) return;
@@ -324,10 +343,7 @@
       const blockEntrance = Math.min(blockHold(index), entrance);
       if (localDistance < 0 || localDistance > blockHold(index)) return;
       if (localDistance < blockEntrance && blocks[index].hasAttribute('data-home-entrance')) {
-        const snapPoints = [0, blockEntrance];
-        const nearestPoint = snapPoints.reduce((nearest, point) => (
-          Math.abs(point - localDistance) < Math.abs(nearest - localDistance) ? point : nearest
-        ), snapPoints[0]);
+        const nearestPoint = snapIndex(localDistance / blockEntrance) * blockEntrance;
         const mainTop = scrollY + main.getBoundingClientRect().top;
         animateCardSnap(mainTop + blockStart(index) + nearestPoint);
         return;
@@ -340,7 +356,7 @@
       if (blocks[index] === featuredThemesBlock) {
         const themeCount = featuredThemesBlock.querySelectorAll('[data-theme-group]').length;
         const snappedProgress = themeCount > 1
-          ? Math.round(carouselProgress * (themeCount - 1)) / (themeCount - 1)
+          ? snapIndex(carouselProgress * (themeCount - 1)) / (themeCount - 1)
           : 0;
         featuredThemesBlock.dispatchEvent(new CustomEvent('featured-theme-carousel-request', {
           detail: { progress: snappedProgress, smooth: true }
@@ -348,7 +364,7 @@
         return;
       }
       cardControllers.get(blocks[index])?.snapToNearest(carouselProgress);
-    }, Math.max(0, rootNumber('--card-snap-delay', 60)));
+    }, Math.max(0, rootNumber('--card-snap-delay', 60), wheelScroll?.direction ? 350 : 0));
   }
 
   function initializeCardRows() {
@@ -548,7 +564,7 @@
         const blockIndex = blocks.indexOf(effectScope);
         if (blockIndex < 0) return;
         const controllerEntrance = Math.min(blockHold(blockIndex), entrance);
-        const snappedCard = Math.round(clamp(progress, 0, 1) * (cards.length - 1));
+        const snappedCard = snapIndex(clamp(progress, 0, 1) * (cards.length - 1));
         const snappedProgress = snappedCard / (cards.length - 1);
         const mainTop = scrollY + main.getBoundingClientRect().top;
         const carouselDistance = Math.max(0, blockHold(blockIndex) - controllerEntrance);
@@ -639,8 +655,9 @@
     scheduleCardSnap();
   }, { passive: true });
   addEventListener('resize', measure);
-  addEventListener('wheel', cancelCardSnap, { passive: true });
-  addEventListener('wheel', cancelSectionNavigation, { passive: true });
+  if (!wheelScroll) {
+    addEventListener('wheel', () => { cancelCardSnap(); cancelSectionNavigation(); }, { passive: true });
+  }
   addEventListener('touchstart', cancelCardSnap, { passive: true });
   addEventListener('touchstart', cancelSectionNavigation, { passive: true });
   addEventListener('pointerdown', cancelCardSnap, { passive: true });

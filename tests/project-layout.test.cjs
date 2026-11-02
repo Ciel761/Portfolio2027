@@ -8,7 +8,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../project-page.js'), 'utf8');
 
-function harness({ viewport = 1000, methodsHeight = 1600, reduced = false, gap = 10, withOverview = false, cinematic = true } = {}) {
+function harness({ viewport = 1000, methodsHeight = 1600, reduced = false, gap = 10, withOverview = false, cinematic = true, withWheel = false } = {}) {
   let now = 0;
   let id = 0;
   const timers = new Map();
@@ -57,7 +57,7 @@ function harness({ viewport = 1000, methodsHeight = 1600, reduced = false, gap =
     location: { href: 'http://localhost/research/example.html', hash: '' },
     history: { replaceState() {}, pushState() {} },
     matchMedia: () => ({ matches: reduced, addEventListener() {} }),
-    performance: { now: () => now }, scrollY: 0, innerHeight: viewport,
+    performance: { now: () => now }, scrollY: 0, innerHeight: viewport, Element: class {},
     getComputedStyle(el) {
       return {
         display: 'block', position: 'static', marginTop: `${el.marginTop}px`,
@@ -84,6 +84,10 @@ function harness({ viewport = 1000, methodsHeight = 1600, reduced = false, gap =
     for (const callback of listeners.get(name) || []) callback(event);
   }
   context.scrollTo = ({ top }) => { context.scrollY = top; scrolls.push(top); fire('scroll'); };
+  context.window = context;
+  context.document.body = { classList: { contains: () => true } };
+  context.document.scrollingElement = { scrollHeight: 50000 };
+  if (withWheel) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../wheel-scroll.js'), 'utf8'), context);
   page.querySelector = selector => ({
     '.project-page-stage': stage, '[data-project-opening]': opening, '[data-project-intro]': cinematic ? intro : null
   })[selector] || null;
@@ -237,6 +241,20 @@ test('image growth during a transition preserves its progress', () => {
   h.api.measure();
   assert.equal(h.context.scrollY, transition(h, 2, 0.3).position);
 });
+
+for (const direction of [-1, 1]) {
+  test(`coarse wheel settles a project transition in direction ${direction}`, () => {
+    const h = harness({ withWheel: true });
+    const t = transition(h, 2, direction > 0 ? 0 : 1);
+    h.scroll(t.position);
+    h.fire('wheel', { deltaY: direction * 50, deltaX: 0, deltaMode: 0, cancelable: true,
+      composedPath: () => [h.context.document.body], preventDefault() {} });
+    h.advance(180);
+    assert.equal(h.context.scrollY, t.position + direction * 50);
+    h.advance(499); assert.equal(h.context.scrollY, t.position + direction * 50);
+    h.advance(601); assert.equal(h.context.scrollY, direction > 0 ? t.end : t.start);
+  });
+}
 
 console.log(`${passed} timeline checks passed.`);
 module.exports = { passed };

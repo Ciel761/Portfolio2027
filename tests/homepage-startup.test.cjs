@@ -7,11 +7,13 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const source = fs.readFileSync(path.join(__dirname, '../layout.js'), 'utf8');
 
-function harness({ hash = '', height = 800, restoredScroll = 0, reduced = false } = {}) {
+function harness({ hash = '', height = 800, restoredScroll = 0, reduced = false, withWheel = false } = {}) {
   const listeners = new Map();
   const frames = new Map();
   const observers = [];
   let frameId = 0;
+  let now = 0;
+  const timers = new Map();
   function element(id = '') {
     const classes = new Set(); const attrs = {};
     return {
@@ -48,6 +50,7 @@ function harness({ hash = '', height = 800, restoredScroll = 0, reduced = false 
     history: { scrollRestoration: 'auto', replaceState() {}, pushState() {} },
     matchMedia: () => ({ matches: reduced, addEventListener() {} }),
     innerHeight: height, innerWidth: 1200, scrollY: restoredScroll,
+    performance: { now: () => now }, Element: class {},
     getComputedStyle: () => ({ getPropertyValue: key => ({
       '--block-height': '250', '--transition-height': '50', '--block-entrance-height': '125'
     })[key] || '' }),
@@ -57,18 +60,39 @@ function harness({ hash = '', height = 800, restoredScroll = 0, reduced = false 
     },
     requestAnimationFrame(callback) { frames.set(++frameId, callback); return frameId; },
     cancelAnimationFrame(id) { frames.delete(id); },
-    setTimeout() { return 1; }, clearTimeout() {},
+    setTimeout(callback, delay) { timers.set(++frameId, { callback, due: now + delay }); return frameId; },
+    clearTimeout(id) { timers.delete(id); },
     ResizeObserver: class { constructor(callback) { observers.push(callback); } observe() {} }
   };
   main.getBoundingClientRect = () => ({ top: -context.scrollY });
+  context.window = context;
+  context.document.body = {};
+  context.document.scrollingElement = { scrollHeight: 20000 };
   context.scrollTo = ({ top }) => { context.scrollY = top; };
+  if (withWheel) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../wheel-scroll.js'), 'utf8'), context);
   vm.runInNewContext(source.replace(/\}\)\(\);\s*$/, `
-    globalThis.testing = { measure, render, timelineState, blockStart };
+    globalThis.testing = { measure, render, timelineState, blockStart, animateSectionNavigation };
   })();`), context);
   function fire(name, event = {}) { (listeners.get(name) || []).forEach(fn => fn(event)); }
   function flush() { const batch = [...frames.values()]; frames.clear(); batch.forEach(fn => fn(1000)); }
+  function advance(milliseconds) {
+    const end = now + milliseconds;
+    while (now < end) {
+      now = Math.min(end, now + 10);
+      for (const [id, timer] of [...timers]) {
+        if (timer.due <= now && timers.delete(id)) timer.callback();
+      }
+      const batch = [...frames.values()]; frames.clear(); batch.forEach(fn => fn(now));
+    }
+  }
+  function wheel(deltaY) {
+    const event = { deltaY, deltaX: 0, deltaMode: 0, cancelable: true,
+      composedPath: () => [context.document.body], preventDefault() { this.defaultPrevented = true; } };
+    fire('wheel', event);
+    return event;
+  }
   const active = () => blocks.find(block => block.attrs['aria-hidden'] === 'false')?.id;
-  return { context, root, stage, blocks, api: context.testing, active, fire, flush, observers };
+  return { context, root, stage, blocks, api: context.testing, active, fire, flush, observers, advance, wheel };
 }
 
 let passed = 0;
@@ -129,5 +153,27 @@ test('reduced-motion startup still displays Home', () => {
   const h = harness({ reduced: true, restoredScroll: 9600 }); h.flush(); assert.equal(h.active(), 'home');
 });
 
-console.log(`${passed} homepage startup checks passed.`);
+test('mouse wheel steps accumulate and finish the entrance in their direction', () => {
+  const h = harness({ withWheel: true }); h.flush();
+  const start = h.api.blockStart(2);
+  h.context.scrollY = start; h.api.render();
+  assert.equal(h.wheel(100).defaultPrevented, true);
+  h.advance(90); assert.ok(h.context.scrollY > start && h.context.scrollY < start + 100);
+  h.wheel(100); h.advance(180);
+  assert.equal(h.context.scrollY, start + 200, 'Ticks accumulate without losing distance');
+  h.advance(340); assert.equal(h.context.scrollY, start + 200, 'No snap between wheel ticks');
+  h.advance(600); assert.equal(h.context.scrollY, start + 1000, 'Forward entrance settles ahead');
+  h.wheel(-100); h.advance(180 + 350 + 550);
+  assert.equal(h.context.scrollY, start, 'Reverse input settles back to the title');
+});
+
+test('card snapping does not compete with explicit section navigation', () => {
+  const h = harness({ withWheel: true }); h.flush();
+  const target = h.api.blockStart(3);
+  h.api.animateSectionNavigation(target);
+  for (let step = 0; step < 400; step += 1) { h.advance(10); h.fire('scroll'); }
+  assert.equal(h.context.scrollY, target);
+});
+
+console.log(`${passed} homepage startup and scroll checks passed.`);
 module.exports = { passed };
