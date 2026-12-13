@@ -194,8 +194,7 @@
     const gap = parseFloat(getComputedStyle(newsTrack).columnGap) || 0;
     for (const item of newsTrack.children) {
       const card = item.querySelector('.card');
-      const height = card.offsetHeight + parseFloat(getComputedStyle(card).marginTop);
-      item.style.setProperty('--news-span', Math.ceil(height + gap));
+      item.style.setProperty('--news-span', Math.ceil(card.offsetHeight + gap));
     }
     newsTrack.setAttribute('data-waterfall', '');
     if (!narrow) blockHolds[newsIndex] = Math.max(0, news.offsetHeight - viewport);

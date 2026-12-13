@@ -623,12 +623,10 @@ html.block-layout.overlay-always-clear .layout-block { filter: none; }
 
 @media screen and (min-width: 36rem) {
   .news-waterfall .card-track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .news-waterfall .card-item:nth-child(2) .card { margin-top: 1.75rem; }
 }
 
 @container news-grid (min-width: 50.75rem) {
   main > .news-waterfall .card-track { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  main > .news-waterfall .card-item:nth-child(3) .card { margin-top: 3.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

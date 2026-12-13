@@ -6,6 +6,28 @@
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const count = (doc, selector) => doc.querySelectorAll(selector).length;
 
+  function checkWaterfallSpacing(news, win) {
+    const track = news.querySelector('.card-track');
+    const style = win.getComputedStyle(track);
+    const columns = style.gridTemplateColumns.split(' ').length;
+    const gutter = parseFloat(style.columnGap);
+    const cards = [...track.querySelectorAll('.card')];
+    const top = cards[0].getBoundingClientRect().top;
+    const columnBottoms = new Map();
+    cards.forEach((card, index) => {
+      const box = card.getBoundingClientRect();
+      if (index < columns) {
+        assert(!columnBottoms.has(box.left) && Math.abs(box.top - top) < 1,
+          'The first card in every column must start at the same height');
+      } else {
+        const previousBottom = columnBottoms.get(box.left);
+        assert(Math.abs(box.top - previousBottom - gutter) < 2,
+          'Each subsequent card must follow the card above it by one gutter');
+      }
+      columnBottoms.set(box.left, box.bottom);
+    });
+  }
+
   async function check(name, page, hiddenIds, verify, sections = { design: true }, size) {
     const result = document.createElement('li');
     result.textContent = name;
@@ -113,7 +135,8 @@
       });
       assert(boxes[0].top >= news.querySelector('h1').getBoundingClientRect().bottom, 'News heading overlaps the first card');
       if (width < 576) assert(boxes[0].left === boxes[1].left, 'Phone News must use one column');
-      else assert(boxes[1].left > boxes[0].right && boxes[1].top > boxes[0].top, 'Wide News needs staggered columns');
+      else assert(boxes[1].left > boxes[0].right, 'Wide News needs two columns');
+      checkWaterfallSpacing(news, win);
       boxes.forEach((box, index) => {
         assert(box.left >= 0 && box.right <= width && box.top >= (boxes[index - 1]?.top || 0), 'Visual order or width is incorrect');
         boxes.slice(0, index).forEach(earlier => {
@@ -160,6 +183,7 @@
       }
       win.scrollTo(0, start + lead);
       await settle();
+      checkWaterfallSpacing(news, win);
       const firstTop = y(cards[0]);
       assert(firstTop > title.getBoundingClientRect().bottom && firstTop < win.innerHeight, 'First card must settle below the title');
       win.scrollBy(0, 90);
