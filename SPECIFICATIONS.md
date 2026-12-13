@@ -592,3 +592,5 @@ News now uses the vertical waterfall at all screen sizes. On desktop, entering N
 At 1084 × 768 the grid occupies two columns beside the fixed navigation. When its desktop content area reaches 50.75rem, it fits three columns with at least 16.25rem per card and two 1rem gutters. The existing phone and portrait layouts retain their one- or two-column rules. Every entry keeps its date, headline, location, link when present, and 16:9 image slot.
 
 Across all News layouts, the first card in every column starts on the same horizontal line. Subsequent cards sit one gutter below the preceding card in their column, so differences in content height produce the waterfall.
+
+News cards show the image, headline, date, then location or organization in reading order. Headlines use the authored capitalization and scale from 16 to 18px at the default text size. Secondary details use regular-weight gray text, with a small outline pin for locations or a building for organizations.

@@ -131,7 +131,10 @@
         const slot = card.querySelector('.news-card-media').getBoundingClientRect();
         const date = card.querySelector('.news-card-date').getBoundingClientRect();
         assert(slot.width > 0 && Math.abs(slot.height - slot.width * 9 / 16) < 1, 'News image slot must reserve a 16:9 area');
-        assert(slot.bottom < date.top, 'News image slot must sit above the date');
+        const headline = card.querySelector('h3');
+        assert(slot.bottom < headline.getBoundingClientRect().top && headline.getBoundingClientRect().bottom < date.top,
+          'Each News card must show the image, headline, and date in reading order');
+        assert(win.getComputedStyle(headline).textTransform === 'none', 'News headlines must preserve their capitalization');
       });
       assert(boxes[0].top >= news.querySelector('h1').getBoundingClientRect().bottom, 'News heading overlaps the first card');
       if (width < 576) assert(boxes[0].left === boxes[1].left, 'Phone News must use one column');
