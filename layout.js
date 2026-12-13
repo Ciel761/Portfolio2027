@@ -14,6 +14,12 @@
   const contactBlock = document.querySelector('[data-home-contact]');
   const featuredThemesBlock = document.querySelector('[data-featured-themes]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const home = blocks[0];
+  const news = document.querySelector('.news-carousel-cards');
+  const biography = home.querySelector('.home-biography');
+  const newsTrack = news?.querySelector('.card-track');
+  const pinnedTracks = new Map();
+  let narrow = false;
   const cardControllers = new Map();
   const initialUrl = location.href;
   const initialHash = location.hash;
@@ -42,7 +48,12 @@
   const blockStart = index => blockStarts[index] || 0;
   const blockHold = index => blockHolds[index] || 0;
   const wheelScroll = window.createWheelScroll?.({
-    isEnabled: () => layoutReady && root.classList.contains('block-layout'),
+    isEnabled: () => {
+      if (!layoutReady || !root.classList.contains('block-layout')) return false;
+      if (!narrow) return true;
+      const { index, progress } = timelineState(scrollY - mainTop);
+      return progress === 0 && pinnedTracks.has(blocks[index]);
+    },
     onInput: () => { cancelCardSnap(false); cancelSectionNavigation(false); },
     onIdle: scheduleCardSnap
   });
@@ -143,6 +154,40 @@
     if (overlayYear) overlayYear.value = year || '—';
   }
 
+  // Home and News read in document flow on narrow screens. Other galleries
+  // keep a local sticky track for their existing scroll-driven interactions.
+  function measureNarrowSections() {
+    blocks.forEach((block, index) => {
+      if (block !== home && block !== news && block !== contactBlock) {
+        let track = pinnedTracks.get(block);
+        if (!track) {
+          track = document.createElement('div');
+          track.className = 'homepage-section-track';
+          block.before(track);
+          track.append(block);
+          pinnedTracks.set(block, track);
+        }
+        track.style.setProperty('--section-hold', `${blockHolds[index]}px`);
+      }
+    });
+
+    if (newsTrack) {
+      const gap = parseFloat(getComputedStyle(newsTrack).columnGap) || 0;
+      for (const item of newsTrack.children) {
+        const card = item.querySelector('.card');
+        const height = card.offsetHeight + parseFloat(getComputedStyle(card).marginTop);
+        item.style.setProperty('--news-span', Math.ceil(height + gap));
+      }
+      newsTrack.setAttribute('data-waterfall', '');
+    }
+
+    blockStarts = blocks.map(block => (pinnedTracks.get(block) || block).offsetTop);
+    blockHolds = blocks.map((block, index) => {
+      const end = blockStarts[index + 1] ?? stage.offsetHeight;
+      return Math.max(0, end - blockStart(index) - viewport);
+    });
+  }
+
   function measure() {
     wheelScroll?.cancel();
     const style = getComputedStyle(root);
@@ -154,6 +199,15 @@
     // Measure the viewport directly so startup never builds an oversized timeline.
     const measuredViewport = innerHeight || (layoutReady ? stage.clientHeight : 0);
     if (!Number.isFinite(measuredViewport) || measuredViewport <= 0) return;
+    const nextNarrow = number('--home-native-sections', 0) === 1;
+    const modeChanged = nextNarrow !== narrow;
+    const previousBlock = layoutReady && modeChanged ? activeBlock : null;
+    if (modeChanged) {
+      cancelSectionNavigation();
+      cancelCardSnap();
+      narrow = nextNarrow;
+      if (biography) biography.open = !narrow;
+    }
     viewport = measuredViewport;
     defaultHold = Math.max(0, number('--block-height', 150) - 100) * viewport / 100;
     transition = Math.max(0, number('--transition-height', 10)) * viewport / 100;
@@ -161,12 +215,6 @@
     blockHolds = blocks.map(block => {
       const customHold = parseFloat(block.dataset.blockHold);
       return Number.isFinite(customHold) ? Math.max(0, customHold) * viewport / 100 : defaultHold;
-    });
-    blockStarts = [];
-    blocks.forEach((block, index) => {
-      blockStarts[index] = index === 0
-        ? 0
-        : blockStarts[index - 1] + blockHolds[index - 1] + transition;
     });
     // A zero-length sequence has no meaningful scroll positions; retain normal flow.
     if (!blockHolds.some(Boolean) && !transition) {
@@ -177,17 +225,31 @@
     }
     root.classList.add('block-layout');
     mainTop = scrollY + main.getBoundingClientRect().top;
-    const layoutScrollHeight = blockHolds.reduce((total, value) => total + value, 0)
-      + (blocks.length - 1) * transition;
-    main.style.setProperty('--layout-height', `${viewport + layoutScrollHeight}px`);
+    if (narrow) {
+      transition = viewport;
+      measureNarrowSections();
+    } else {
+      blockStarts = [];
+      blocks.forEach((block, index) => {
+        blockStarts[index] = index === 0
+          ? 0
+          : blockStarts[index - 1] + blockHolds[index - 1] + transition;
+      });
+      const layoutScrollHeight = blockStart(blocks.length - 1) + blockHold(blocks.length - 1);
+      main.style.setProperty('--layout-height', `${viewport + layoutScrollHeight}px`);
+    }
     layoutReady = true;
     entranceBlocks.forEach(block => {
-      block.toggleAttribute('data-home-entrance', true);
+      block.toggleAttribute('data-home-entrance', !narrow || block !== news);
       const title = block.querySelector(':scope > h1');
       if (!title) return;
       const titleCenter = title.offsetTop + title.offsetHeight / 2;
       titleEntranceOffsets.set(block, viewport / 2 - titleCenter);
     });
+    if (modeChanged) cardControllers.get(news)?.refresh();
+    if (previousBlock) {
+      scrollTo({ top: mainTop + blockStart(blocks.indexOf(previousBlock)), behavior: 'auto' });
+    }
     render();
   }
   function render() {
@@ -218,8 +280,8 @@
       const visible = reduced.matches ? i === active : Math.abs(offset) < 100;
       block.style.setProperty('--block-offset', `${offset}%`);
       block.toggleAttribute('data-visible', visible);
-      block.inert = i !== active;
-      block.setAttribute('aria-hidden', String(i !== active));
+      block.inert = !narrow && i !== active;
+      block.setAttribute('aria-hidden', String(block.inert));
 
       if (block.hasAttribute('data-home-entrance')) {
         const localDistance = distance - blockStart(i);
@@ -394,8 +456,9 @@
       let pageSyncFrame = 0;
       let syncingFromPage = false;
       let syncingPageFromRow = false;
-      const effectsEnabled = () => effectScope.classList.contains('card-scroll-effects');
-      const verticalEnabled = () => effectScope.classList.contains('card-vertical-scroll');
+      const isWaterfall = () => narrow && effectScope === news;
+      const effectsEnabled = () => !isWaterfall() && effectScope.classList.contains('card-scroll-effects');
+      const verticalEnabled = () => !isWaterfall() && effectScope.classList.contains('card-vertical-scroll');
       const scrollRange = () => Math.max(0, items[items.length - 1].offsetLeft - items[0].offsetLeft);
 
       const resetCards = () => {
@@ -465,6 +528,13 @@
 
       const renderCards = () => {
         cardFrame = 0;
+        if (effectScope === news) {
+          row.tabIndex = narrow ? -1 : 0;
+          if (isWaterfall()) {
+            resetCards();
+            return;
+          }
+        }
         const firstOffset = items[0].offsetLeft;
         const stride = items.length > 1 ? items[1].offsetLeft - firstOffset : 1;
         const scrollPosition = virtualFocus === null
@@ -573,7 +643,7 @@
         animateCardSnap(target);
       };
 
-      cardControllers.set(effectScope, { syncEntrance, syncFromPage, snapToNearest });
+      cardControllers.set(effectScope, { syncEntrance, syncFromPage, snapToNearest, refresh: renderCards });
 
       const scrollToFocus = (index, returnFocus = false) => {
         const next = clamp(index, 0, cards.length - 1);
@@ -680,6 +750,10 @@
     addEventListener(type, markStartupInteraction, { passive: true });
   });
   new ResizeObserver(measure).observe(stage);
+  if (newsTrack) {
+    const observer = new ResizeObserver(() => { if (narrow) measure(); });
+    newsTrack.querySelectorAll('.card').forEach(card => observer.observe(card));
+  }
   document.fonts?.ready.then(measure);
   reduced.addEventListener('change', render);
   addEventListener('hashchange', () => restoreHash());

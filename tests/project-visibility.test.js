@@ -6,11 +6,15 @@
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const count = (doc, selector) => doc.querySelectorAll(selector).length;
 
-  async function check(name, page, hiddenIds, verify, sections = { design: true }) {
+  async function check(name, page, hiddenIds, verify, sections = { design: true }, size) {
     const result = document.createElement('li');
     result.textContent = name;
     document.querySelector('#results').append(result);
     const frame = document.createElement('iframe');
+    if (size) {
+      frame.style.width = size.width + 'px';
+      frame.style.height = size.height + 'px';
+    }
     let timeout;
     try {
       const url = new URL(page, root);
@@ -79,6 +83,43 @@
     assert(Math.abs(research.getBoundingClientRect().top) < 1, 'Research is not aligned with the viewport');
     assert(win.scrollY > 0, 'Document did not scroll to Research');
   }, { design: false, 'featured-themes': false });
+
+  const narrowSizes = [[320, 568], [390, 844], [705, 768], [844, 390], [900, 1200]];
+  for (const [width, height] of narrowSizes) {
+    await check(`Responsive opening and News at ${width} × ${height}`, 'index.html', [], async (doc, win) => {
+      const settled = () => new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+      await settled();
+      const bio = doc.querySelector('.home-biography');
+      const summary = bio.querySelector('summary');
+      const nav = doc.querySelector('.overlay-nav');
+      assert(!bio.open && summary.getBoundingClientRect().bottom <= nav.getBoundingClientRect().top,
+        'Compact opening and bio control must fit above navigation');
+      summary.click();
+      assert(bio.open && bio.querySelector('p').offsetHeight > 0, 'Full biography must open');
+      summary.click();
+      const news = doc.querySelector('.news-carousel-cards');
+      const cards = [...news.querySelectorAll('article')];
+      const boxes = cards.map(card => card.getBoundingClientRect());
+      assert(boxes[0].top >= news.querySelector('h1').getBoundingClientRect().bottom, 'News heading overlaps the first card');
+      if (width < 576) assert(boxes[0].left === boxes[1].left, 'Phone News must use one column');
+      else assert(boxes[1].left > boxes[0].right && boxes[1].top > boxes[0].top, 'Wide News needs staggered columns');
+      boxes.forEach((box, index) => {
+        assert(box.left >= 0 && box.right <= width && box.top >= (boxes[index - 1]?.top || 0), 'Visual order or width is incorrect');
+        boxes.slice(0, index).forEach(earlier => {
+          assert(box.left >= earlier.right || box.right <= earlier.left || box.top >= earlier.bottom, 'News cards overlap');
+        });
+      });
+      assert([...news.querySelectorAll('a')].every(link => link.tabIndex === 0), 'News links must remain in tab order');
+      const radiusCard = doc.querySelector('.research-image-card');
+      const radius = parseFloat(win.getComputedStyle(radiusCard).borderTopLeftRadius);
+      assert(Math.abs(radius - radiusCard.offsetWidth * 0.095) < 1.5, 'Research radius must follow card width');
+      assert(doc.documentElement.scrollWidth <= width, 'Homepage overflows horizontally');
+      const lastTop = boxes.at(-1).top + win.scrollY;
+      win.scrollTo(0, lastTop - height / 2);
+      await settled();
+      assert(Math.abs(cards.at(-1).getBoundingClientRect().top - height / 2) < 2, 'Last News card must move with the document');
+    }, { design: false, 'featured-themes': false }, { width, height });
+  }
 
   await check('The Design section toggle removes its section and navigation independently', 'index.html', [], doc => {
     assert(!doc.querySelector('[aria-labelledby="design"]'), 'Design section remains');
