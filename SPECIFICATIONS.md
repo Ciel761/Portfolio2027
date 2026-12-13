@@ -584,3 +584,9 @@ On narrow layouts Home, News, and Contact scroll in document flow. Other galleri
 Verification on the local preview included 31 browser fixture cases and 96 dependency-free Node checks. The responsive fixtures cover 320 × 568, 390 × 844, 705 × 768, 844 × 390, and 900 × 1200 CSS pixels. Checks cover opening fit, bio disclosure, heading clearance, column placement and order, link focusability, Research corner radius, page width, and scrolling to the last News entry. The wide homepage was also inspected at 1440 × 900.
 
 Each News waterfall card reserves a 16:9 image area above its date. The empty slot has a charcoal background and subtle diagonal guides. An image placed inside the slot fills it with a centered crop. The placeholder applies only to the narrow layout.
+
+### Desktop News waterfall — 2026-12-13
+
+News now uses the vertical waterfall at all screen sizes. On desktop, entering News by scrolling or following its navigation link starts the heading at the existing left alignment and vertical center. It rises with the existing entrance distance and easing while the grid enters from below. The document carries the full grid through to Experience, and scrolling upward reverses the entrance. Reduced motion opens with the title settled and the first cards in view.
+
+At 1084 × 768 the grid occupies two columns beside the fixed navigation. When its desktop content area reaches 50.75rem, it fits three columns with at least 16.25rem per card and two 1rem gutters. The existing phone and portrait layouts retain their one- or two-column rules. Every entry keeps its date, headline, location, link when present, and 16:9 image slot.

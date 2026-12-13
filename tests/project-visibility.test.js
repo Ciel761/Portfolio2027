@@ -27,6 +27,11 @@
       let source = sources.get(page).replace('<head>', `<head><base href="${url.href}"><script>window.testErrors=[];addEventListener('error',e=>testErrors.push(e.message));<\/script>`);
       source = source.replace(/<script src="[^"]*projects\.config\.js" defer><\/script>/,
         `<script>window.PORTFOLIO_PROJECTS=${JSON.stringify(config)};window.PORTFOLIO_HOME_SECTIONS=${JSON.stringify(sections)};<\/script>`);
+      if (size?.reducedMotion !== undefined) {
+        const query = size.reducedMotion ? 'all' : 'not all';
+        source = source.replace('<head>', `<head><script>const nativeMatch = window.matchMedia.bind(window);
+          window.matchMedia = q => nativeMatch(q === '(prefers-reduced-motion: reduce)' ? '${query}' : q);<\/script>`);
+      }
       const loaded = new Promise((resolve, reject) => {
         frame.onload = resolve;
         timeout = setTimeout(() => reject(new Error('Frame load timed out')), 10000);
@@ -97,7 +102,7 @@
       summary.click();
       assert(bio.open && bio.querySelector('p').offsetHeight > 0, 'Full biography must open');
       summary.click();
-      const news = doc.querySelector('.news-carousel-cards');
+      const news = doc.querySelector('.news-waterfall');
       const cards = [...news.querySelectorAll('article')];
       const boxes = cards.map(card => card.getBoundingClientRect());
       cards.forEach(card => {
@@ -125,6 +130,63 @@
       await settled();
       assert(Math.abs(cards.at(-1).getBoundingClientRect().top - height / 2) < 2, 'Last News card must move with the document');
     }, { design: false, 'featured-themes': false }, { width, height });
+  }
+
+  for (const [width, columns, reducedMotion] of [[1084, 2, false], [1440, 3, false], [1084, 2, true]]) {
+    await check(`Desktop News entrance and waterfall at ${width}px, reduced motion ${reducedMotion}`, 'index.html', [], async (doc, win) => {
+      const settle = () => new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+      await settle();
+      win.dispatchEvent(new win.Event('pointerdown'));
+      win.history.pushState = () => {};
+      doc.documentElement.style.setProperty('--section-nav-duration', '0');
+      doc.querySelector('nav a[href="#news"]').click();
+      await settle();
+      const news = doc.querySelector('.news-waterfall');
+      const title = news.querySelector('h1');
+      const cards = [...news.querySelectorAll('.card')];
+      const start = win.scrollY;
+      const lead = parseFloat(win.getComputedStyle(news).getPropertyValue('--news-intro'));
+      const y = element => element.getBoundingClientRect().top;
+      assert(win.getComputedStyle(news.querySelector('.card-track')).gridTemplateColumns.split(' ').length === columns, 'Incorrect column count');
+      assert(!news.inert && doc.documentElement.scrollWidth <= width, 'Desktop News is inaccessible or overflows horizontally');
+      if (reducedMotion) {
+        assert(lead === 0 && y(cards[0]) < win.innerHeight, 'Reduced motion must open directly on the grid');
+      } else {
+        assert(Math.abs(y(title) + title.offsetHeight / 2 - win.innerHeight / 2) < 2, 'Title must start centered vertically');
+        assert(y(cards[0]) >= win.innerHeight, 'Grid must enter after the title');
+        win.scrollTo(0, start + lead / 2);
+        await settle();
+        assert(y(title) > 60 && y(title) < win.innerHeight / 2 - title.offsetHeight / 2, 'Title should rise with scroll');
+      }
+      win.scrollTo(0, start + lead);
+      await settle();
+      const firstTop = y(cards[0]);
+      assert(firstTop > title.getBoundingClientRect().bottom && firstTop < win.innerHeight, 'First card must settle below the title');
+      win.scrollBy(0, 90);
+      await settle();
+      assert(Math.abs(firstTop - y(cards[0]) - 90) < 2, 'Grid must follow document scroll one-to-one');
+      win.scrollTo(0, start + news.offsetHeight - win.innerHeight);
+      await settle();
+      assert(cards.at(-1).getBoundingClientRect().bottom <= win.innerHeight + 1, 'Last News card must be reachable');
+      win.scrollBy(0, win.innerHeight);
+      await settle();
+      assert(doc.querySelector('nav a[aria-current]').hash === '#experience', 'Scrolling past the grid must reach Experience');
+      win.scrollTo(0, start);
+      await settle();
+      assert(doc.querySelector('nav a[aria-current]').hash === '#news', 'Reverse scrolling must return to News');
+      if (!reducedMotion) assert(Math.abs(y(title) + title.offsetHeight / 2 - win.innerHeight / 2) < 2, 'Reverse scrolling must restore the entrance');
+      if (width === 1084 && !reducedMotion) {
+        for (const nextWidth of [390, width]) {
+          win.frameElement.style.width = nextWidth + 'px';
+          await settle();
+          await settle();
+          assert(doc.querySelector('nav a[aria-current]').hash === '#news', 'Resizing must preserve active News');
+          const columnCount = win.getComputedStyle(news.querySelector('.card-track')).gridTemplateColumns.split(' ').length;
+          assert(columnCount === (nextWidth === 390 ? 1 : 2), 'Waterfall must reflow across the desktop breakpoint');
+          assert(Math.abs(y(news)) < 2, 'Resizing must place News at the correct document offset');
+        }
+      }
+    }, { design: false, 'featured-themes': false }, { width, height: 768, reducedMotion });
   }
 
   await check('The Design section toggle removes its section and navigation independently', 'index.html', [], doc => {

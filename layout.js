@@ -15,9 +15,13 @@
   const featuredThemesBlock = document.querySelector('[data-featured-themes]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const home = blocks[0];
-  const news = document.querySelector('.news-carousel-cards');
+  const news = document.querySelector('.news-waterfall');
   const biography = home.querySelector('.home-biography');
   const newsTrack = news?.querySelector('.card-track');
+  const newsIndex = blocks.indexOf(news);
+  const newsPlace = news && document.createComment('News section');
+  if (newsPlace) news.before(newsPlace);
+  let newsIntro = 0;
   const pinnedTracks = new Map();
   let narrow = false;
   const cardControllers = new Map();
@@ -50,8 +54,8 @@
   const wheelScroll = window.createWheelScroll?.({
     isEnabled: () => {
       if (!layoutReady || !root.classList.contains('block-layout')) return false;
-      if (!narrow) return true;
       const { index, progress } = timelineState(scrollY - mainTop);
+      if (!narrow) return blocks[index] !== news;
       return progress === 0 && pinnedTracks.has(blocks[index]);
     },
     onInput: () => { cancelCardSnap(false); cancelSectionNavigation(false); },
@@ -171,21 +175,30 @@
       }
     });
 
-    if (newsTrack) {
-      const gap = parseFloat(getComputedStyle(newsTrack).columnGap) || 0;
-      for (const item of newsTrack.children) {
-        const card = item.querySelector('.card');
-        const height = card.offsetHeight + parseFloat(getComputedStyle(card).marginTop);
-        item.style.setProperty('--news-span', Math.ceil(height + gap));
-      }
-      newsTrack.setAttribute('data-waterfall', '');
-    }
-
     blockStarts = blocks.map(block => (pinnedTracks.get(block) || block).offsetTop);
     blockHolds = blocks.map((block, index) => {
       const end = blockStarts[index + 1] ?? stage.offsetHeight;
       return Math.max(0, end - blockStart(index) - viewport);
     });
+  }
+
+  function measureNews() {
+    if (!newsTrack) return;
+    // On desktop the page scrolls the grid past the pinned stage. Return it
+    // to its original place for the narrow, continuous layout.
+    if (narrow && news.parentElement !== stage) newsPlace.after(news);
+    if (!narrow && news.parentElement !== main) main.append(news);
+    newsIntro = narrow || reduced.matches ? 0 : entrance;
+    news.style.setProperty('--news-intro', `${newsIntro}px`);
+
+    const gap = parseFloat(getComputedStyle(newsTrack).columnGap) || 0;
+    for (const item of newsTrack.children) {
+      const card = item.querySelector('.card');
+      const height = card.offsetHeight + parseFloat(getComputedStyle(card).marginTop);
+      item.style.setProperty('--news-span', Math.ceil(height + gap));
+    }
+    newsTrack.setAttribute('data-waterfall', '');
+    if (!narrow) blockHolds[newsIndex] = Math.max(0, news.offsetHeight - viewport);
   }
 
   function measure() {
@@ -225,6 +238,7 @@
     }
     root.classList.add('block-layout');
     mainTop = scrollY + main.getBoundingClientRect().top;
+    measureNews();
     if (narrow) {
       transition = viewport;
       measureNarrowSections();
@@ -235,6 +249,7 @@
           ? 0
           : blockStarts[index - 1] + blockHolds[index - 1] + transition;
       });
+      news?.style.setProperty('--news-start', `${blockStart(newsIndex)}px`);
       const layoutScrollHeight = blockStart(blocks.length - 1) + blockHold(blocks.length - 1);
       main.style.setProperty('--layout-height', `${viewport + layoutScrollHeight}px`);
     }
@@ -244,9 +259,8 @@
       const title = block.querySelector(':scope > h1');
       if (!title) return;
       const titleCenter = title.offsetTop + title.offsetHeight / 2;
-      titleEntranceOffsets.set(block, viewport / 2 - titleCenter);
+      titleEntranceOffsets.set(block, viewport / 2 - titleCenter + (block === news ? newsIntro : 0));
     });
-    if (modeChanged) cardControllers.get(news)?.refresh();
     if (previousBlock) {
       scrollTo({ top: mainTop + blockStart(blocks.indexOf(previousBlock)), behavior: 'auto' });
     }
@@ -283,7 +297,17 @@
       block.inert = !narrow && i !== active;
       block.setAttribute('aria-hidden', String(block.inert));
 
-      if (block.hasAttribute('data-home-entrance')) {
+      if (block === news && !narrow) {
+        // Match the stage during the shorter section-to-section transition.
+        // Inside News the grid moves one pixel per pixel of document scroll.
+        const extraTravel = viewport - transition;
+        const adjustment = i === index ? -progress : i === index + 1 ? 1 - progress : 0;
+        block.style.setProperty('--news-transition-y', `${adjustment * extraTravel}px`);
+        const local = clamp(distance - blockStart(i), 0, newsIntro);
+        const eased = newsIntro ? smoothstep(local / newsIntro) : 1;
+        const shift = (titleEntranceOffsets.get(block) || 0) * (1 - eased) + local - newsIntro;
+        block.style.setProperty('--block-title-y', `${shift}px`);
+      } else if (block.hasAttribute('data-home-entrance')) {
         const localDistance = distance - blockStart(i);
         const blockEntrance = Math.min(blockHold(i), entrance);
         const rawEntranceProgress = i < index
@@ -403,7 +427,7 @@
         || !root.classList.contains('block-layout') || !blockHolds.length) return;
       const distance = Math.max(0, scrollY - mainTop);
       const { index, progress } = timelineState(distance);
-      if (progress > 0) return;
+      if (progress > 0 || blocks[index] === news) return;
       const localDistance = distance - blockStart(index);
       const blockEntrance = Math.min(blockHold(index), entrance);
       if (localDistance < 0 || localDistance > blockHold(index)) return;
@@ -456,9 +480,8 @@
       let pageSyncFrame = 0;
       let syncingFromPage = false;
       let syncingPageFromRow = false;
-      const isWaterfall = () => narrow && effectScope === news;
-      const effectsEnabled = () => !isWaterfall() && effectScope.classList.contains('card-scroll-effects');
-      const verticalEnabled = () => !isWaterfall() && effectScope.classList.contains('card-vertical-scroll');
+      const effectsEnabled = () => effectScope.classList.contains('card-scroll-effects');
+      const verticalEnabled = () => effectScope.classList.contains('card-vertical-scroll');
       const scrollRange = () => Math.max(0, items[items.length - 1].offsetLeft - items[0].offsetLeft);
 
       const resetCards = () => {
@@ -528,13 +551,6 @@
 
       const renderCards = () => {
         cardFrame = 0;
-        if (effectScope === news) {
-          row.tabIndex = narrow ? -1 : 0;
-          if (isWaterfall()) {
-            resetCards();
-            return;
-          }
-        }
         const firstOffset = items[0].offsetLeft;
         const stride = items.length > 1 ? items[1].offsetLeft - firstOffset : 1;
         const scrollPosition = virtualFocus === null
@@ -643,7 +659,7 @@
         animateCardSnap(target);
       };
 
-      cardControllers.set(effectScope, { syncEntrance, syncFromPage, snapToNearest, refresh: renderCards });
+      cardControllers.set(effectScope, { syncEntrance, syncFromPage, snapToNearest });
 
       const scrollToFocus = (index, returnFocus = false) => {
         const next = clamp(index, 0, cards.length - 1);
@@ -751,11 +767,15 @@
   });
   new ResizeObserver(measure).observe(stage);
   if (newsTrack) {
-    const observer = new ResizeObserver(() => { if (narrow) measure(); });
+    const observer = new ResizeObserver(measure);
     newsTrack.querySelectorAll('.card').forEach(card => observer.observe(card));
   }
   document.fonts?.ready.then(measure);
-  reduced.addEventListener('change', render);
+  reduced.addEventListener('change', measure);
+  if (newsPlace) {
+    addEventListener('beforeprint', () => newsPlace.after(news));
+    addEventListener('afterprint', measure);
+  }
   addEventListener('hashchange', () => restoreHash());
   addEventListener('popstate', () => restoreHash());
   function restoreInitialPosition() {
