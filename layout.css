@@ -15,6 +15,8 @@
   --section-nav-duration: 550;
   --section-nav-max-duration: 3500;
   --block-title-card-offset: -5vh;
+  --research-card-dim: 82%;
+  --research-card-image-blur: 8px;
 }
 
 html,
@@ -81,6 +83,26 @@ html.block-layout body { margin-block: 0; }
   visibility: hidden;
 }
 .block-layout .layout-block[data-visible] { visibility: visible; }
+
+/* Keep the sticky scroll surface unfiltered. Apply overlay focus to its
+   sections so Safari does not need to repaint a filtered sticky ancestor. */
+html.block-layout .block-stage {
+  filter: none;
+  transition: none;
+}
+.block-layout .layout-block {
+  filter: none;
+  transition: filter var(--overlay-focus-transition, 500ms) ease-in-out;
+}
+html.block-layout.focus-on-overlay .layout-block {
+  filter: blur(var(--content-overlay-focus-blur));
+}
+html.block-layout.overlay-always-clear .layout-block { filter: none; }
+
+.home-bio {
+  width: 40vw;
+  max-width: 1080px;
+}
 
 .block-layout .layout-block[data-home-entrance] > h1 {
   transform: translate3d(0, var(--block-title-y, 0px), 0);
@@ -355,6 +377,45 @@ html.block-layout body { margin-block: 0; }
 .card > :first-child { margin-block-start: 0; }
 .card > :last-child { margin-block-end: 0; }
 
+.block-layout .layout-block[data-dark-block] .card.scholar-card {
+  background: rgb(255 255 255 / 50%);
+  text-transform: none;
+}
+
+.block-layout .layout-block[data-dark-block] .card.research-image-card {
+  isolation: isolate;
+  color: #fff;
+  background-color: #111;
+}
+
+.research-image-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(rgb(0 0 0 / var(--research-card-dim)), rgb(0 0 0 / var(--research-card-dim))),
+    var(--research-card-image);
+  background-size: cover;
+  background-position: var(--research-card-image-position, center);
+  background-repeat: no-repeat;
+  filter: blur(var(--research-card-image-blur));
+  pointer-events: none;
+}
+
+.layout-block[aria-labelledby="research"] .card h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--card-radius);
+}
+
+.layout-block[aria-labelledby="research"] .card h3 a:focus-visible::after {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
 .card .research-card-summary {
   margin-block: 0.75rem 0;
   font-size: clamp(0.9rem, 1.8vh, 1.15rem);
@@ -372,6 +433,7 @@ html.block-layout body { margin-block: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .block-layout .layout-block { transition: none; }
   .card-row { scroll-behavior: auto; }
 }
 @media print {

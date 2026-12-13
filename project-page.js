@@ -5,40 +5,62 @@
   const page = document.querySelector('[data-project-page]');
   const stage = page?.querySelector('.project-page-stage');
   const openingBlock = page?.querySelector('[data-project-opening]');
-  const title = openingBlock?.querySelector('.project-title-section');
   const regularBlocks = [...(page?.querySelectorAll('.project-regular-block') || [])];
   const blocks = openingBlock ? [openingBlock, ...regularBlocks] : [];
-  const contentHeightBlocks = blocks.filter(block => block.hasAttribute('data-project-content-height'));
-  if (openingBlock) openingBlock.dataset.projectPart = 'opening';
-  const contentTravel = new Map();
   const introBlock = page?.querySelector('[data-project-intro]');
   const introScenes = [...(introBlock?.querySelectorAll('[data-intro-scene]') || [])];
   const introMedia = [...(introBlock?.querySelectorAll('[data-intro-media]') || [])];
   const relatedBlock = page?.querySelector('[data-project-related]');
   const navLinks = [...document.querySelectorAll('[data-project-nav]')];
+  const contrastTargets = [...new Set([...navLinks, ...document.querySelectorAll(
+    '.project-overlay-home, .project-overlay-header .overlay-name, .overlay-footer'
+  )])];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  if (!page || !stage || !openingBlock || !title || !regularBlocks.length) return;
+  const mobile = matchMedia('(max-width: 767px)');
+  if (!page || !stage || !openingBlock || !regularBlocks.length) return;
 
   const initialUrl = location.href;
   const initialHash = location.hash;
   if (initialHash) history.replaceState(null, '', initialUrl.slice(0, -initialHash.length));
+  openingBlock.dataset.projectPart = 'opening';
+  document.body.classList.add('project-continuous-layout');
+
+  // Ordinary sections stay in document flow and remain available to keyboard
+  // and assistive-technology users, even when another section is current.
+  blocks.forEach(block => {
+    block.inert = false;
+    block.removeAttribute('aria-hidden');
+    block.setAttribute('data-visible', '');
+  });
+
+  // Only the cinematic sequence gets an extended scroll track. Its original
+  // section, scenes, media, hold and rendering formulas remain intact.
+  let introTrack = null;
+  if (introBlock) {
+    introTrack = document.createElement('div');
+    introTrack.className = 'project-cinematic-track';
+    introBlock.before(introTrack);
+    introTrack.append(introBlock);
+  }
 
   let frame = 0;
   let navigationFrame = 0;
-  let sectionSnapTimer = 0;
-  let pointerActive = false;
-  let touchActive = false;
   let viewport = 0;
-  let blockTransition = 0;
-  let blockScrollPadding = 0;
-  let blockHolds = [];
-  let sectionGap = 0;
-  let transitionTravel = [];
+  let measuredWidth = 0;
+  let cinematicHold = 0;
+  let pinnedProgress = null;
+  let measuredIntroTop = null;
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const wheelScroll = window.createWheelScroll?.({
-    isEnabled: () => document.body.classList.contains('project-natural-layout'),
+    // Reading sections use native input. Retain the previous wheel glide only
+    // while the cinematic viewport is pinned.
+    isEnabled: () => {
+      if (!introTrack) return false;
+      const start = sectionTop(introBlock);
+      return scrollY >= start && scrollY < start + cinematicHold;
+    },
     onInput: () => cancelNavigation(false),
-    onIdle: scheduleSectionSnap
+    onIdle() {}
   });
 
   function rootNumber(name, fallback) {
@@ -50,97 +72,42 @@
     return scrollY + page.getBoundingClientRect().top;
   }
 
+  function sectionTop(block) {
+    const element = block === introBlock ? introTrack : block;
+    return scrollY + element.getBoundingClientRect().top;
+  }
+
+  // The cinematic renderer uses page-relative positions, just as before.
+  function blockPosition(index) {
+    return sectionTop(blocks[index]) - pageTop();
+  }
+
   function blockHold(index) {
-    const block = blocks[index];
-    if (block === introBlock) {
-      const customHold = parseFloat(block.dataset.projectHold);
-      if (Number.isFinite(customHold)) return Math.max(0, customHold) * viewport / 100;
-    }
-    return blockHolds[index] || blockScrollPadding * 2;
-  }
-
-  function contentHeight(block) {
-    const content = [...block.children].filter(element => {
-      const style = getComputedStyle(element);
-      return style.display !== 'none' && style.position !== 'absolute';
-    });
-    if (!content.length) return 0;
-    const rects = content.map(element => element.getBoundingClientRect());
-    const top = Math.min(...rects.map(rect => rect.top));
-    const bottom = Math.max(...rects.map(rect => rect.bottom));
-    return Math.max(0, bottom - top);
-  }
-
-  function maximumScroll() {
-    return blocks.reduce((total, block, index) => total + blockHold(index), 0)
-      + (blocks.length - 1) * blockTransition;
+    return blocks[index] === introBlock ? cinematicHold : blocks[index].offsetHeight;
   }
 
   function measure() {
-    const previousScroll = viewport > 0 ? clamp(scrollY - pageTop(), 0, maximumScroll()) : 0;
-    const previousState = viewport > 0 ? timelineState(previousScroll) : null;
-    const previousLocal = previousState ? previousScroll - blockPosition(previousState.index) : 0;
-    cancelNavigation();
-    viewport = stage.clientHeight || innerHeight;
-    blockTransition = Math.max(0, rootNumber('--project-block-transition-height', 20)) * viewport / 100;
-    blockScrollPadding = Math.max(0, rootNumber('--project-block-scroll-padding', 50)) * viewport / 100;
-    sectionGap = Math.max(0, rootNumber('--project-section-gap', 10)) * viewport / 100;
-    blockHolds = blocks.map(block => contentHeight(block) + blockScrollPadding * 2);
-    contentHeightBlocks.forEach(block => {
-      const style = getComputedStyle(block);
-      const topSpace = parseFloat(style.marginTop) || 0;
-      contentTravel.set(block, Math.max(0, block.offsetHeight + topSpace - viewport));
-    });
-    transitionTravel = blocks.slice(0, -1).map((block, index) => {
-      const outgoingTop = parseFloat(getComputedStyle(block).marginTop) || 0;
-      const incomingTop = parseFloat(getComputedStyle(blocks[index + 1]).marginTop) || 0;
-      const outgoingBottom = outgoingTop + block.offsetHeight - (contentTravel.get(block) || 0);
-      // Hidden endpoints stay outside the viewport. Shared travel adds at
-      // least the configured gap, including for content-height sections.
-      return Math.max(
-        viewport - incomingTop,
-        outgoingBottom,
-        outgoingBottom - incomingTop + sectionGap
-      );
-    });
-    page.style.setProperty('--project-page-height', `${viewport + maximumScroll()}px`);
-    // Images, fonts, and disclosures can change earlier section heights.
-    // Keep the reader in the same section instead of jumping through the page.
-    if (previousState) {
-      const local = previousState.progress > 0
-        ? blockHold(previousState.index) + previousState.progress * blockTransition
-        : Math.min(previousLocal, blockHold(previousState.index));
-      const target = pageTop() + blockPosition(previousState.index) + local;
-      if (Math.abs(scrollY - target) > 0.5) scrollTo({ top: target, behavior: 'auto' });
-    }
-    render();
-  }
-
-  function blockPosition(index) {
-    if (index <= 0) return 0;
-    let position = 0;
-    for (let previous = 0; previous < index; previous += 1) {
-      position += blockHold(previous) + blockTransition;
-    }
-    return position;
-  }
-
-  function timelineState(pageScroll) {
-    let cursor = 0;
-    for (let index = 0; index < blocks.length - 1; index += 1) {
-      const hold = blockHold(index);
-      const transitionStart = cursor + hold;
-      const transitionEnd = transitionStart + blockTransition;
-      if (pageScroll < transitionStart) return { index, progress: 0 };
-      if (pageScroll < transitionEnd) {
-        const progress = blockTransition > 0
-          ? clamp((pageScroll - transitionStart) / blockTransition, 0, 1)
-          : 1;
-        return { index, progress };
+    const nextViewport = innerHeight;
+    const resized = viewport > 0 && (nextViewport !== viewport || innerWidth !== measuredWidth);
+    // Use the last rendered progress: responsive reflow above the track may
+    // already have moved its live bounds by the time resize is delivered.
+    const introTop = introTrack ? sectionTop(introBlock) : null;
+    const movedTrack = measuredIntroTop !== null && Math.abs(introTop - measuredIntroTop) > 1;
+    const previousProgress = resized || movedTrack ? pinnedProgress : null;
+    if (resized) cancelNavigation();
+    viewport = nextViewport;
+    measuredWidth = innerWidth;
+    if (introTrack) {
+      const configuredHold = parseFloat(introBlock.dataset.projectHold);
+      cinematicHold = (Number.isFinite(configuredHold) ? Math.max(0, configuredHold) : 900) * viewport / 100;
+      introTrack.style.height = `${viewport + cinematicHold}px`;
+      // Preserve scene progress on resize without repositioning ordinary text.
+      if (previousProgress !== null) {
+        scrollTo({ top: sectionTop(introBlock) + previousProgress * cinematicHold, behavior: 'auto' });
       }
-      cursor = transitionEnd;
     }
-    return { index: blocks.length - 1, progress: 0 };
+    measuredIntroTop = introTop;
+    render();
   }
 
   function smoothstep(value) {
@@ -148,54 +115,35 @@
     return progress * progress * (3 - 2 * progress);
   }
 
-  function cancelSectionSnap() {
-    clearTimeout(sectionSnapTimer);
-    sectionSnapTimer = 0;
-  }
-
   function cancelNavigation(cancelWheel = true) {
     if (cancelWheel) wheelScroll?.cancel();
-    cancelSectionSnap();
     if (navigationFrame) cancelAnimationFrame(navigationFrame);
     navigationFrame = 0;
   }
 
-  function scheduleSectionSnap() {
-    cancelSectionSnap();
-    if (navigationFrame || pointerActive || touchActive || wheelScroll?.active) return;
-    sectionSnapTimer = setTimeout(() => {
-      sectionSnapTimer = 0;
-      if (navigationFrame || pointerActive || touchActive || wheelScroll?.active) return;
-      const pageScroll = clamp(scrollY - pageTop(), 0, maximumScroll());
-      const { index, progress } = timelineState(pageScroll);
-      // Leave reading, content scrolling, and cinematic
-      // scene progress at the user's position. Only settle transitions.
-      if (progress <= 0 || progress >= 1) return;
-      const goBack = wheelScroll?.direction ? wheelScroll.direction < 0 : progress < 0.5;
-      const boundary = goBack
-        ? blockPosition(index) + blockHold(index)
-        : blockPosition(index + 1);
-      animateNavigation(pageTop() + boundary);
-    }, Math.max(0, rootNumber('--project-section-snap-delay', 500)));
+  function navigationTarget(block) {
+    const maximum = Math.max(0, document.scrollingElement.scrollHeight - innerHeight);
+    return clamp(sectionTop(block), 0, maximum);
   }
 
-  function animateNavigation(target) {
+  function animateNavigation(block) {
     cancelNavigation();
     const start = scrollY;
-    const distance = target - start;
+    const distance = navigationTarget(block) - start;
     const baseDuration = Math.max(0, rootNumber('--project-nav-duration', 550));
     const maxDuration = Math.max(baseDuration, rootNumber('--project-nav-max-duration', 3500));
     const viewportDistance = Math.abs(distance) / Math.max(1, viewport);
     const duration = clamp(baseDuration * Math.sqrt(Math.max(1, viewportDistance)), baseDuration, maxDuration);
     if (reduced.matches || duration === 0 || Math.abs(distance) < 0.5) {
-      scrollTo({ top: target, behavior: 'auto' });
+      scrollTo({ top: navigationTarget(block), behavior: 'auto' });
       render();
       return;
     }
     const startTime = performance.now();
     const tick = now => {
       const progress = clamp((now - startTime) / duration, 0, 1);
-      scrollTo({ top: start + distance * smoothstep(progress), behavior: 'auto' });
+      // Read the real target so late media sizing doesn't strand the link.
+      scrollTo({ top: start + (navigationTarget(block) - start) * smoothstep(progress), behavior: 'auto' });
       render();
       if (progress < 1) navigationFrame = requestAnimationFrame(tick);
       else navigationFrame = 0;
@@ -209,19 +157,6 @@
     const fadeIn = smoothstep((progress - start) / fade);
     const fadeOut = smoothstep((end - progress) / fade);
     return Math.min(fadeIn, fadeOut);
-  }
-
-  function renderDocumentTheme(index, transitionProgress, activeIndex) {
-    const isDark = block => Number(block?.hasAttribute('data-project-dark'));
-    const currentDarkness = isDark(blocks[index]);
-    const nextDarkness = index < blocks.length - 1 ? isDark(blocks[index + 1]) : currentDarkness;
-    const darkness = reduced.matches
-      ? isDark(blocks[activeIndex])
-      : currentDarkness + (nextDarkness - currentDarkness) * smoothstep(transitionProgress);
-    const backgroundChannel = Math.round(255 * (1 - darkness));
-    const foregroundChannel = Math.round(255 * darkness);
-    root.style.setProperty('--document-background', `rgb(${backgroundChannel} ${backgroundChannel} ${backgroundChannel})`);
-    root.style.setProperty('--overlay-foreground', `rgb(${foregroundChannel} ${foregroundChannel} ${foregroundChannel})`);
   }
 
   function renderIntroduction(pageScroll) {
@@ -270,71 +205,77 @@
     });
   }
 
+
   function render() {
     frame = 0;
-    const pageScroll = clamp(-page.getBoundingClientRect().top, 0, maximumScroll());
-    const { index, progress: transitionProgress } = timelineState(pageScroll);
-    const activeIndex = transitionProgress >= 0.5 ? index + 1 : index;
-    renderDocumentTheme(index, transitionProgress, activeIndex);
-
-    blocks.forEach((block, blockIndex) => {
-      let offset = blockIndex < index ? -100 : blockIndex > index ? 100 : 0;
-      if (blockIndex === index) offset = -transitionProgress * 100;
-      if (blockIndex === index + 1) offset = (1 - transitionProgress) * 100;
-      if (reduced.matches) offset = blockIndex === activeIndex ? 0 : 100;
-      const visible = reduced.matches ? blockIndex === activeIndex : Math.abs(offset) < 100;
-      const active = blockIndex === activeIndex;
-      if (contentTravel.has(block)) {
-        const travel = contentTravel.get(block);
-        const contentOffset = clamp(pageScroll - blockPosition(blockIndex) - blockScrollPadding, 0, travel);
-        block.style.setProperty('--project-content-offset', `${contentOffset}px`);
-      }
-      const offsetValue = sectionGap > 0
-        ? `${offset * (transitionTravel[index] || viewport + sectionGap) / 100}px`
-        : contentTravel.has(block) ? `${offset * viewport / 100}px` : `${offset}%`;
-      block.style.setProperty('--project-block-offset', offsetValue);
-      block.toggleAttribute('data-visible', visible);
-      block.inert = !active;
-      block.setAttribute('aria-hidden', String(!active));
-    });
-    renderIntroduction(pageScroll);
-
+    const bounds = blocks.map(block => (block === introBlock ? introTrack : block).getBoundingClientRect());
+    const readingLine = Math.min(viewport * 0.22, 160);
+    let activeIndex = 0;
+    bounds.forEach((rect, index) => { if (rect.top <= readingLine) activeIndex = index; });
+    // A short last section may never reach the reading line at the document end.
+    const maximum = Math.max(0, document.scrollingElement.scrollHeight - innerHeight);
+    if (maximum > 0 && scrollY >= maximum - 2) activeIndex = blocks.length - 1;
     const activeBlock = blocks[activeIndex];
-    root.toggleAttribute('data-project-intro-active', activeBlock === introBlock);
-    const relatedVisible = blocks[index] === relatedBlock
-      || (transitionProgress > 0 && blocks[index + 1] === relatedBlock);
+    const introActive = activeBlock === introBlock;
+    root.toggleAttribute('data-project-intro-active', introActive);
+
+    const overlapsViewport = block => {
+      const rect = bounds[blocks.indexOf(block)];
+      return Boolean(rect && rect.top < viewport && rect.bottom > 0);
+    };
+    const relatedVisible = overlapsViewport(relatedBlock);
     root.toggleAttribute('data-project-related-active', relatedVisible);
     root.classList.toggle('overlay-always-clear', relatedVisible);
-    const currentPart = activeBlock.dataset.projectPart;
+    if (introBlock) {
+      const visible = overlapsViewport(introBlock);
+      introBlock.inert = !visible;
+      introBlock.setAttribute('aria-hidden', String(!visible));
+    }
+    renderIntroduction(scrollY - pageTop());
+    if (introTrack && innerHeight === viewport && innerWidth === measuredWidth
+      && Math.abs(sectionTop(introBlock) - measuredIntroTop) <= 1) {
+      const local = scrollY - sectionTop(introBlock);
+      // Native scroll offsets can round a fractional track boundary by < 1px.
+      pinnedProgress = local >= -1 && local <= cinematicHold + 1 && cinematicHold > 0
+        ? clamp(local / cinematicHold, 0, 1) : null;
+    }
+
+    // Each section owns its background. Match overlay text to the surface
+    // directly behind it when a white/black section boundary crosses the screen.
+    const darkAt = y => {
+      const index = bounds.findIndex(rect => rect.top <= y && rect.bottom > y);
+      return index >= 0 && blocks[index].hasAttribute('data-project-dark');
+    };
+    root.style.setProperty('--document-background', '#fff');
+    root.style.setProperty('--overlay-foreground', darkAt(readingLine) ? '#fff' : '#000');
+    contrastTargets.forEach(target => {
+      const rect = target.getBoundingClientRect();
+      const bottomNav = mobile.matches && !introActive && navLinks.includes(target);
+      target.style.color = bottomNav || darkAt(rect.top + rect.height / 2) ? '#fff' : '#000';
+    });
+
     navLinks.forEach(link => {
-      const part = link.dataset.projectNav;
-      const blockIndex = blocks.findIndex(block => block.dataset.projectPart === part);
-      const emphasis = blockIndex === index ? 1 - transitionProgress
-        : blockIndex === index + 1 ? transitionProgress : 0;
-      const current = part === currentPart;
-      link.style.setProperty('--nav-growth', `${emphasis * 0.5}rem`);
-      link.style.setProperty('--nav-weight', Math.round(400 + emphasis * 300));
+      const current = link.dataset.projectNav === activeBlock.dataset.projectPart;
+      link.style.setProperty('--nav-growth', current ? '0.5rem' : '0rem');
+      link.style.setProperty('--nav-weight', current ? 700 : 400);
       link.toggleAttribute('aria-current', current);
       if (current) link.setAttribute('aria-current', 'location');
     });
   }
 
   function navigateTo(part, behavior = 'smooth') {
-    const blockIndex = blocks.findIndex(block => block.dataset.projectPart === part);
-    const target = pageTop() + blockPosition(Math.max(0, blockIndex));
+    const block = blocks.find(item => item.dataset.projectPart === part) || openingBlock;
     if (behavior === 'auto' || reduced.matches) {
       cancelNavigation();
-      scrollTo({ top: target, behavior: 'auto' });
+      scrollTo({ top: navigationTarget(block), behavior: 'auto' });
       render();
-      return;
-    }
-    animateNavigation(target);
+    } else animateNavigation(block);
   }
 
   function partFromHash(hash = location.hash) {
-    const block = blocks.find(item => `#${item.id}` === hash);
-    if (block) return block.dataset.projectPart;
-    return 'opening';
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return 'opening'; }
+    return blocks.find(block => block.id === id)?.dataset.projectPart || 'opening';
   }
 
   navLinks.forEach(link => {
@@ -347,49 +288,23 @@
 
   addEventListener('scroll', () => {
     if (!frame) frame = requestAnimationFrame(render);
-    scheduleSectionSnap();
   }, { passive: true });
   if (!wheelScroll) addEventListener('wheel', cancelNavigation, { passive: true });
-  addEventListener('touchstart', () => {
-    touchActive = true;
-    cancelNavigation();
-  }, { passive: true });
-  const finishTouch = event => {
-    touchActive = event.touches.length > 0;
-    scheduleSectionSnap();
-  };
-  addEventListener('touchend', finishTouch, { passive: true });
-  addEventListener('touchcancel', finishTouch, { passive: true });
-  addEventListener('pointerdown', () => {
-    pointerActive = true;
-    cancelNavigation();
-  }, { passive: true });
-  const finishPointer = () => {
-    pointerActive = false;
-    scheduleSectionSnap();
-  };
-  addEventListener('pointerup', finishPointer, { passive: true });
-  addEventListener('pointercancel', finishPointer, { passive: true });
-  addEventListener('keydown', cancelNavigation);
+  ['touchstart', 'pointerdown', 'keydown', 'pagehide'].forEach(type => {
+    addEventListener(type, () => cancelNavigation(), { passive: true });
+  });
   addEventListener('resize', measure);
-  addEventListener('popstate', () => {
-    navigateTo(partFromHash(), 'auto');
-    render();
-  });
-  reduced.addEventListener('change', () => {
-    cancelNavigation();
-    render();
-  });
+  addEventListener('popstate', () => navigateTo(partFromHash(), 'auto'));
+  addEventListener('hashchange', () => navigateTo(partFromHash(), 'auto'));
+  addEventListener('pageshow', measure);
+  reduced.addEventListener('change', () => { cancelNavigation(); render(); });
+  mobile.addEventListener('change', render);
   const resizeObserver = new ResizeObserver(measure);
   resizeObserver.observe(stage);
-  blocks.forEach(block => {
-    [...block.children].forEach(element => resizeObserver.observe(element));
-  });
   document.fonts?.ready.then(measure);
   measure();
   if (initialHash) {
     history.replaceState(null, '', initialUrl);
     navigateTo(partFromHash(initialHash), 'auto');
-    render();
   }
 })();

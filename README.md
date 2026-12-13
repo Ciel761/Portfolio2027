@@ -27,9 +27,9 @@ Run `node tests/project-visibility.test.cjs` for configuration/route checks. Wit
 
 ## Local preview
 
-The homepage uses CSS and JavaScript for full-screen sticky blocks, a fixed navigation overlay, and scroll-driven card carousels. Principal project pages use content-driven sticky timelines, responsive grids, project-specific overlay navigation, and cinematic dark sections. Visual refinement is ongoing.
+The homepage uses CSS and JavaScript for full-screen sticky blocks, a fixed navigation overlay, and scroll-driven card carousels. Project pages use continuous document flow, responsive grids, and project-specific overlay navigation. The immersive case study's cinematic introduction has its own sticky scroll track. Visual refinement is ongoing.
 
-Adjust `--block-height` (200) and `--transition-height` (50) in `layout.css` to change homepage scroll timing. Current values give a 100vh hold and 50vh transition for each block. All project pages use the shared `project-page.js` runtime and `project-page.css` content-sizing rules. Set `--project-section-gap` (10, in vh) and `--project-section-snap-delay` (500, in milliseconds) in `project-page.css` to tune their section separation and idle snapping. The local research/design stylesheets supply the existing visual styles; their older JavaScript files are retained as legacy references and are no longer loaded by project pages.
+Adjust `--block-height` and `--transition-height` in `layout.css` to change homepage scroll timing. All project pages use the shared `project-page.js` runtime and `project-page.css` reading layouts. Set `--project-section-space` in `project-page.css` to tune ordinary section spacing. These sections scroll natively without holds, translations or idle snapping; navigation uses their real document positions. The local research/design stylesheets supply existing visual styles; their older JavaScript files are retained as legacy references and are no longer loaded by project pages.
 
 Open `index.html` in a browser, or run from this folder:
 
@@ -41,8 +41,10 @@ Visit <http://127.0.0.1:8000/>. No install or build is required.
 
 The homepage links to five research pages in `research/` and four design pages in `design/`. All nine use content-sized title, overview, content, and Related Projects sections with page scrolling instead of inner vertical scrollbars. The immersive case study's cinematic introduction retains its full-screen sequence. See the living specification for current measurements, interaction states, and remaining verification.
 
-Run the dependency-free timeline regression checks with `node tests/project-layout.test.cjs` when Node.js is available. These logic checks do not replace browser or device testing.
+Run the dependency-free project layout regression checks with `node tests/project-layout.test.cjs` when Node.js is available. These logic checks do not replace browser or device testing.
 
-Homepage and project timelines share `wheel-scroll.js`. Coarse wheel ticks glide for 180ms; fine pixel scrolling stays native. Homepage wheel gestures wait 350ms after the glide before settling toward the next stop in the scroll direction. Project transitions settle in the wheel direction after their existing 500ms delay. Zoom gestures, horizontal input, nested vertical scrollers, and reduced motion use native scrolling. Run `node tests/wheel-scroll.test.cjs` and `node tests/homepage-startup.test.cjs` for input and homepage regression checks.
+The homepage and cinematic introduction share `wheel-scroll.js`. Coarse wheel ticks glide for 180ms; fine pixel scrolling stays native. Homepage wheel gestures wait 350ms after the glide before settling toward the next stop in the scroll direction. Ordinary project reading sections use native wheel input and never snap. The cinematic introduction retains its 900vh hold and original scene/media timing within a viewport-plus-hold track. Zoom gestures, horizontal input, nested vertical scrollers, and reduced motion use native scrolling. Run `node tests/wheel-scroll.test.cjs` and `node tests/homepage-startup.test.cjs` for input and homepage regression checks.
 
 Scroll-speed blur is currently `0px`, controlled by `--content-scroll-blur` in `overlay.css`. This applies to homepage/project content and the homepage galaxy layers. Navigation hover and keyboard focus use the separate `--content-overlay-focus-blur` setting.
+
+The homepage measures its viewport before enabling sticky positioning and derives section progress from document scroll offsets. Navigation handlers start before optional card effects; a failed card enhancement falls back to native card scrolling. Overlay blur targets individual homepage sections, leaving the sticky stage unfiltered. Run `node tests/homepage-startup.test.cjs` for startup/navigation checks, and open `tests/project-visibility.test.html` through a local server for browser checks. Native Safari rendering still requires verification after deployment.

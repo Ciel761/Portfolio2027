@@ -20,6 +20,7 @@
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   if (initialHash) history.replaceState(null, '', initialUrl.slice(0, -initialHash.length));
   let defaultHold = 0, transition = 0, entrance = 0;
+  let mainTop = 0;
   let viewport = 0, frame = 0, cardSnapTimer = 0, cardSnapFrame = 0, sectionNavFrame = 0, activeBlock = blocks[0];
   let layoutReady = false;
   let startupInteracted = false;
@@ -149,7 +150,9 @@
       const value = parseFloat(style.getPropertyValue(name));
       return Number.isFinite(value) ? value : fallback;
     };
-    const measuredViewport = stage.clientHeight || innerHeight;
+    // Before block-layout is enabled, the stage contains the entire document.
+    // Measure the viewport directly so startup never builds an oversized timeline.
+    const measuredViewport = innerHeight || (layoutReady ? stage.clientHeight : 0);
     if (!Number.isFinite(measuredViewport) || measuredViewport <= 0) return;
     viewport = measuredViewport;
     defaultHold = Math.max(0, number('--block-height', 150) - 100) * viewport / 100;
@@ -173,6 +176,7 @@
       return;
     }
     root.classList.add('block-layout');
+    mainTop = scrollY + main.getBoundingClientRect().top;
     const layoutScrollHeight = blockHolds.reduce((total, value) => total + value, 0)
       + (blocks.length - 1) * transition;
     main.style.setProperty('--layout-height', `${viewport + layoutScrollHeight}px`);
@@ -189,7 +193,7 @@
   function render() {
     frame = 0;
     if (!layoutReady || !root.classList.contains('block-layout')) return;
-    const distance = Math.max(0, -main.getBoundingClientRect().top);
+    const distance = Math.max(0, scrollY - mainTop);
     const { index, progress } = timelineState(distance);
     const active = progress >= .5 ? index + 1 : index;
     const isDark = block => Number(block?.hasAttribute('data-dark-block'));
@@ -308,7 +312,7 @@
     const index = blocks.findIndex(block => block.id === id || [...block.querySelectorAll('[id]')].some(el => el.id === id));
     if (index < 0 || !root.classList.contains('block-layout')) return;
     cancelSectionNavigation();
-    scrollTo({ top: scrollY + main.getBoundingClientRect().top + blockStart(index), behavior: 'auto' });
+    scrollTo({ top: mainTop + blockStart(index), behavior: 'auto' });
     render();
   }
 
@@ -319,7 +323,6 @@
     const featuredEntrance = Math.min(blockHold(index), entrance);
     const carouselDistance = Math.max(0, blockHold(index) - featuredEntrance);
     const progress = clamp(Number(event.detail?.progress) || 0, 0, 1);
-    const mainTop = scrollY + main.getBoundingClientRect().top;
     const target = mainTop + blockStart(index) + featuredEntrance + progress * carouselDistance;
     if (event.detail?.smooth) animateCardSnap(target);
     else {
@@ -336,7 +339,7 @@
       cardSnapTimer = 0;
       if (cardSnapFrame || sectionNavFrame || wheelScroll?.active
         || !root.classList.contains('block-layout') || !blockHolds.length) return;
-      const distance = Math.max(0, -main.getBoundingClientRect().top);
+      const distance = Math.max(0, scrollY - mainTop);
       const { index, progress } = timelineState(distance);
       if (progress > 0) return;
       const localDistance = distance - blockStart(index);
@@ -344,7 +347,6 @@
       if (localDistance < 0 || localDistance > blockHold(index)) return;
       if (localDistance < blockEntrance && blocks[index].hasAttribute('data-home-entrance')) {
         const nearestPoint = snapIndex(localDistance / blockEntrance) * blockEntrance;
-        const mainTop = scrollY + main.getBoundingClientRect().top;
         animateCardSnap(mainTop + blockStart(index) + nearestPoint);
         return;
       }
@@ -368,7 +370,7 @@
   }
 
   function initializeCardRows() {
-    document.querySelectorAll('.card-row').forEach(row => {
+    const initializeCardRow = row => {
       const track = row.querySelector('.card-track');
       if (!track) return;
       const cards = [...track.querySelectorAll('.card')];
@@ -552,7 +554,6 @@
         if (blockIndex < 0) return;
         const controllerEntrance = Math.min(blockHold(blockIndex), entrance);
         const progress = clamp(row.scrollLeft / range, 0, 1);
-        const mainTop = scrollY + main.getBoundingClientRect().top;
         syncingPageFromRow = true;
         const carouselDistance = Math.max(0, blockHold(blockIndex) - controllerEntrance);
         scrollTo({ top: mainTop + blockStart(blockIndex) + controllerEntrance + progress * carouselDistance, behavior: 'auto' });
@@ -566,7 +567,6 @@
         const controllerEntrance = Math.min(blockHold(blockIndex), entrance);
         const snappedCard = snapIndex(clamp(progress, 0, 1) * (cards.length - 1));
         const snappedProgress = snappedCard / (cards.length - 1);
-        const mainTop = scrollY + main.getBoundingClientRect().top;
         const carouselDistance = Math.max(0, blockHold(blockIndex) - controllerEntrance);
         const target = mainTop + blockStart(blockIndex) + controllerEntrance + snappedProgress * carouselDistance;
         if (Math.abs(scrollY - target) < 0.5) return;
@@ -633,11 +633,23 @@
         attributeFilter: ['class']
       });
       renderCards();
+    };
+    document.querySelectorAll('.card-row').forEach(row => {
+      try {
+        initializeCardRow(row);
+      } catch (error) {
+        // Card depth is optional; a failed enhancement must not strand the page
+        // on Home after absolute positioning has hidden the other sections.
+        const scope = row.closest('.layout-block') || row;
+        scope.classList.remove('card-scroll-effects');
+        scope.classList.remove('card-vertical-scroll');
+        cardControllers.delete(scope);
+        row.querySelectorAll('.card a').forEach(link => link.removeAttribute('tabindex'));
+        console.error('Card effects could not be initialized; native card scrolling remains available.', error);
+      }
     });
   }
   measure();
-  initializeCardRows();
-  render();
   overlayLinks.forEach(link => {
     link.addEventListener('click', event => {
       let target;
@@ -646,7 +658,6 @@
       if (blockIndex < 0) return;
       event.preventDefault();
       history.pushState(null, '', link.hash);
-      const mainTop = scrollY + main.getBoundingClientRect().top;
       animateSectionNavigation(mainTop + blockStart(blockIndex));
     });
   });
@@ -684,7 +695,7 @@
         restoreHash(initialHash);
         return;
       }
-      scrollTo({ top: scrollY + main.getBoundingClientRect().top, behavior: 'auto' });
+      scrollTo({ top: mainTop, behavior: 'auto' });
       render();
     });
   }
@@ -702,5 +713,8 @@
       render();
     } else restoreInitialPosition();
   });
+  // Bind section navigation and lifecycle handlers before optional card effects.
+  initializeCardRows();
+  render();
   restoreInitialPosition();
 })();

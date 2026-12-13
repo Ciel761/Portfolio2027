@@ -32,6 +32,14 @@
       await loaded;
       assert(frame.contentWindow.testErrors.length === 0, frame.contentWindow.testErrors.join('; '));
       const doc = frame.contentDocument;
+      if (doc.querySelector('[data-project-page]')) {
+        assert(frame.contentWindow.getComputedStyle(doc.querySelector('.project-page-stage')).position === 'static', 'Project stage must use document flow');
+        doc.querySelectorAll('[data-project-content-height]').forEach(section => {
+          const style = frame.contentWindow.getComputedStyle(section);
+          assert(style.position === 'relative' && style.transform === 'none', `Section is still translated: ${section.id}`);
+          assert(!section.hasAttribute('inert') && section.getAttribute('aria-hidden') !== 'true', `Reading section is inaccessible: ${section.id}`);
+        });
+      }
       const hiddenPaths = config.filter(project => !project.visible).map(project => new URL(project.path, root).pathname);
       doc.querySelectorAll('a[href]').forEach(link => {
         assert(!hiddenPaths.includes(new URL(link.href).pathname), `Hidden entry remains: ${link.href}`);
@@ -47,10 +55,30 @@
   }
 
   await check('All nine projects remain visible when enabled', 'index.html', [], doc => {
-    assert(count(doc, '[aria-labelledby="research"] .card-item') === 6, 'Research card count');
+    assert(count(doc, '[aria-labelledby="research"] .card-item') === 7, 'Research card count, including Scholar');
     assert(count(doc, '[aria-labelledby="design"] .card-item') === 4, 'Design card count');
     assert(count(doc, '[data-theme-group]') === 3, 'Theme count');
   });
+
+  await check('Homepage Research navigation reveals the section and keeps the sticky stage unfiltered', 'index.html', [], async (doc, win) => {
+    const stage = doc.querySelector('.block-stage');
+    assert(win.getComputedStyle(stage).filter === 'none', 'Sticky stage must remain unfiltered');
+    doc.documentElement.classList.add('focus-on-overlay', 'focus-on-scroll');
+    assert(win.getComputedStyle(stage).filter === 'none', 'Focus must not filter the sticky surface');
+    doc.documentElement.classList.remove('focus-on-overlay', 'focus-on-scroll');
+    // Wait for initial lifecycle reconciliation before mimicking a real click.
+    await new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+    // srcdoc cannot push the base URL into history; test section movement here.
+    // Real URL/history behavior is covered by the startup suite and live preview.
+    win.history.pushState = () => {};
+    doc.querySelector('.overlay-nav a[href="#research"]').click();
+    await new Promise(resolve => setTimeout(resolve, 4000));
+    const research = doc.querySelector('[aria-labelledby="research"]');
+    assert(research.getAttribute('aria-hidden') === 'false' && !research.inert, 'Research remains inactive after navigation');
+    assert(win.getComputedStyle(research).visibility === 'visible', 'Research is still hidden');
+    assert(Math.abs(research.getBoundingClientRect().top) < 1, 'Research is not aligned with the viewport');
+    assert(win.scrollY > 0, 'Document did not scroll to Research');
+  }, { design: false, 'featured-themes': false });
 
   await check('The Design section toggle removes its section and navigation independently', 'index.html', [], doc => {
     assert(!doc.querySelector('[aria-labelledby="design"]'), 'Design section remains');
@@ -69,15 +97,24 @@
     });
   }
 
+  await check('Cinematic introduction retains its isolated 900vh sticky sequence', 'research/immersive-scholarly-sensemaking.html', [], (doc, win) => {
+    const intro = doc.querySelector('[data-project-intro]');
+    const track = doc.querySelector('.project-cinematic-track');
+    assert(win.getComputedStyle(intro).position === 'sticky', 'Introduction must remain sticky');
+    assert(Math.abs(track.getBoundingClientRect().height - win.innerHeight * 10) < 1, 'Track must contain a viewport plus the 900vh hold');
+    assert(intro.dataset.projectHold === '900', 'Original cinematic hold changed');
+  });
+
   await check('An empty featured theme disappears', 'index.html', ['future-work', 'metaverse-workspace'], doc => {
     assert(count(doc, '[data-theme-group]') === 2, 'Empty Remote Working group remains');
     assert(count(doc, '.featured-theme-indicator button') === 2, 'Theme indicator count');
   });
 
   const research = projects.filter(project => project.path.startsWith('research/')).map(project => project.id);
-  await check('An empty Research section and its navigation disappear', 'index.html', [...research, 'tangible-dial'], doc => {
-    assert(!doc.querySelector('[aria-labelledby="research"]'), 'Empty Research section remains');
-    assert(!doc.querySelector('.overlay-nav a[href="#research"]'), 'Empty Research navigation remains');
+  await check('Research retains the final Scholar card when all project cards are hidden', 'index.html', [...research, 'tangible-dial'], doc => {
+    assert(count(doc, '[aria-labelledby="research"] .card-item') === 1, 'Only the Scholar card should remain');
+    assert(doc.querySelector('[aria-labelledby="research"] .card.scholar-card'), 'Scholar card remains');
+    assert(doc.querySelector('.overlay-nav a[href="#research"]'), 'Research navigation remains');
   });
 
   const design = projects.filter(project => project.path.startsWith('design/')).map(project => project.id);
@@ -88,7 +125,8 @@
 
   await check('All projects can be hidden without empty carousels or themes', 'index.html', projects.map(project => project.id), doc => {
     assert(!doc.querySelector('[data-featured-themes]'), 'Empty themes remain');
-    assert(!doc.querySelector('[aria-labelledby="research"], [aria-labelledby="design"]'), 'Empty project sections remain');
+    assert(!doc.querySelector('[aria-labelledby="design"]'), 'Empty Design section remains');
+    assert(count(doc, '[aria-labelledby="research"] .card-item') === 1, 'Research retains only the Scholar card');
     assert(doc.querySelector('[aria-labelledby="news"] .card-item'), 'Independent news should remain');
     assert(doc.querySelector('[aria-labelledby="experience"] .card-item'), 'Experience should remain');
   });

@@ -1,260 +1,260 @@
-// Run with: node tests/project-layout.test.cjs
-// Executes the production timeline with a controlled clock and DOM geometry.
-// Browser rendering and real input-device behavior still require visual QA.
+// Run: node tests/project-layout.test.cjs
+// Production runtime with a controlled clock and native-flow geometry.
+// Browser checks additionally verify actual CSS layout and sticky positioning.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-
 const source = fs.readFileSync(path.join(__dirname, '../project-page.js'), 'utf8');
 
-function harness({ viewport = 1000, methodsHeight = 1600, reduced = false, gap = 10, withOverview = false, cinematic = true, withWheel = false } = {}) {
-  let now = 0;
-  let id = 0;
-  const timers = new Map();
-  const frames = new Map();
-  const listeners = new Map();
-  const scrolls = [];
-  function element(attrs = {}) {
-    return {
-      attrs: { ...attrs }, dataset: {}, children: [], offsetHeight: viewport, marginTop: 0,
+function harness({ cinematic = true, reduced = false, viewport = 1000, methodsHeight = 1600, hash = '', mobile = false, withWheel = false } = {}) {
+  let now = 0, id = 0;
+  const listeners = new Map(), frames = new Map();
+  const scrolls = [], historyCalls = [];
+  const classes = new Set();
+  let context, order;
+  function element(attrs = {}, height = 0) {
+    const handlers = new Map();
+    const node = {
+      attrs: { ...attrs }, dataset: {}, children: [], offsetHeight: height, inert: true,
       style: { values: {}, setProperty(key, value) { this.values[key] = value; } },
+      classList: { add(name) { classes.add(name); }, contains(name) { return classes.has(name); },
+        toggle(name, on) { on ? classes.add(name) : classes.delete(name); } },
       hasAttribute(key) { return Object.hasOwn(this.attrs, key); },
-      toggleAttribute(key, value) { if (value) this.attrs[key] = ''; else delete this.attrs[key]; },
       setAttribute(key, value) { this.attrs[key] = value; },
-      getBoundingClientRect() { return { top: 0, bottom: this.offsetHeight }; },
-      querySelector() { return null; }, querySelectorAll() { return []; }, addEventListener() {}
-    };
-  }
-  const root = element(); root.classList = { toggle() {} };
-  const stage = element(); stage.clientHeight = viewport;
-  const title = element();
-  const opening = element({ 'data-project-content-height': '' });
-  opening.id = 'project-opening'; opening.offsetHeight = 300; opening.children = [title];
-  title.offsetHeight = 240; opening.querySelector = () => title;
-  const overview = element({ 'data-project-content-height': '' });
-  overview.id = 'project-overview'; overview.dataset.projectPart = 'overview';
-  overview.offsetHeight = viewport * 1.8; overview.marginTop = viewport * 0.1;
-  const abstract = element(); abstract.offsetHeight = overview.offsetHeight - 50; overview.children = [abstract];
-  const intro = element({ 'data-project-intro': '', 'data-project-dark': '' });
-  intro.dataset = { projectPart: 'section-three', projectHold: '900' };
-  const methods = element({ 'data-project-content-height': '' });
-  methods.id = 'project-section-four';
-  methods.dataset.projectPart = 'section-four';
-  methods.offsetHeight = methodsHeight;
-  methods.marginTop = viewport * 0.1;
-  const heading = element(); heading.offsetHeight = 80;
-  const content = element();
-  content.getBoundingClientRect = () => ({ top: 100, bottom: methods.offsetHeight - 50 });
-  methods.children = [heading, content];
-  const next = element({ 'data-project-content-height': '' }); next.id = 'project-section-five';
-  next.dataset.projectPart = 'section-five'; next.offsetHeight = viewport * 0.85;
-  next.marginTop = viewport * 0.1; next.children = [heading];
-  const regular = [...(withOverview ? [overview] : []), ...(cinematic ? [intro] : []), methods, next];
-  const page = element();
-  const context = {
-    document: { documentElement: root, querySelector: () => page, querySelectorAll: () => [] },
-    location: { href: 'http://localhost/research/example.html', hash: '' },
-    history: { replaceState() {}, pushState() {} },
-    matchMedia: () => ({ matches: reduced, addEventListener() {} }),
-    performance: { now: () => now }, scrollY: 0, innerHeight: viewport, Element: class {},
-    getComputedStyle(el) {
-      return {
-        display: 'block', position: 'static', marginTop: `${el.marginTop}px`,
-        getPropertyValue(key) {
-          return {
-            '--project-opening-height': '140', '--project-block-transition-height': '50',
-            '--project-block-scroll-padding': '50', '--project-section-gap': String(gap),
-            '--project-section-snap-delay': '500'
-          }[key] || '';
+      removeAttribute(key) { delete this.attrs[key]; },
+      toggleAttribute(key, value) { value ? this.attrs[key] = '' : delete this.attrs[key]; },
+      querySelector() { return null; }, querySelectorAll() { return []; },
+      addEventListener(type, fn) { handlers.set(type, fn); },
+      fire(type, event) { handlers.get(type)?.(event); },
+      before(other) { order.splice(order.indexOf(this), 0, other); },
+      append(child) { this.children.push(child); order.splice(order.indexOf(child), 1); },
+      getBoundingClientRect() {
+        let top = 0;
+        for (const sibling of order) {
+          if (sibling === this) break;
+          top += heightOf(sibling);
         }
-      };
-    },
-    addEventListener(name, callback) {
-      if (!listeners.has(name)) listeners.set(name, []);
-      listeners.get(name).push(callback);
-    },
-    ResizeObserver: class { observe() {} },
-    setTimeout(callback, delay) { timers.set(++id, { callback, due: now + delay }); return id; },
-    clearTimeout(key) { timers.delete(key); },
-    requestAnimationFrame(callback) { frames.set(++id, callback); return id; },
-    cancelAnimationFrame(key) { frames.delete(key); }
-  };
-  function fire(name, event = {}) {
-    for (const callback of listeners.get(name) || []) callback(event);
+        return { top: top - context.scrollY, bottom: top - context.scrollY + heightOf(this), height: heightOf(this) };
+      }
+    };
+    return node;
   }
-  context.scrollTo = ({ top }) => { context.scrollY = top; scrolls.push(top); fire('scroll'); };
-  context.window = context;
-  context.document.body = { classList: { contains: () => true } };
-  context.document.scrollingElement = { scrollHeight: 50000 };
-  if (withWheel) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../wheel-scroll.js'), 'utf8'), context);
-  page.querySelector = selector => ({
-    '.project-page-stage': stage, '[data-project-opening]': opening, '[data-project-intro]': cinematic ? intro : null
-  })[selector] || null;
-  page.querySelectorAll = () => regular;
+  const heightOf = node => parseFloat(node.style.height) || node.offsetHeight;
+  const root = element(), body = element(), stage = element();
+  const ordinary = (id, part, height, dark = false) => {
+    const node = element({ 'data-project-content-height': '', 'aria-hidden': 'true', ...(dark ? { 'data-project-dark': '' } : {}) }, height);
+    node.id = id; node.dataset.projectPart = part;
+    return node;
+  };
+  const opening = ordinary('project-opening', 'opening', 300);
+  const overview = ordinary('project-overview', 'overview', 500);
+  const methods = ordinary('project-section-four', 'section-four', methodsHeight);
+  const next = ordinary('project-section-five', 'section-five', 650, true);
+  const related = ordinary('project-related-projects', 'related-projects', 400, true);
+  const intro = element({ 'data-project-dark': '' }, viewport);
+  intro.id = 'project-section-three'; intro.dataset = { projectPart: 'section-three', projectHold: '900' };
+  const scenes = [element(), element()];
+  scenes[0].dataset = { start: '0', end: '0.2' }; scenes[1].dataset = { start: '0.2', end: '0.4' };
+  const media = element(); media.dataset = { start: '0.1', end: '0.3' };
+  intro.querySelectorAll = selector => selector === '[data-intro-scene]' ? scenes : [media];
+  order = [opening, overview, ...(cinematic ? [intro] : []), methods, next, related];
+  const regular = order.slice(1);
+  const nav = order.map(block => {
+    const link = element(); link.dataset.projectNav = block.dataset.projectPart; link.hash = '#' + block.id;
+    link.getBoundingClientRect = () => ({ top: 300, bottom: 320, height: 20 });
+    return link;
+  });
+  const page = element();
   page.getBoundingClientRect = () => ({ top: -context.scrollY });
+  page.querySelector = selector => ({ '.project-page-stage': stage, '[data-project-opening]': opening,
+    '[data-project-intro]': cinematic ? intro : null, '[data-project-related]': related })[selector] || null;
+  page.querySelectorAll = () => regular;
+  context = {
+    window: null, document: { documentElement: root, body, createElement: () => element(),
+      querySelector: () => page, querySelectorAll: selector => selector === '[data-project-nav]' ? nav : [],
+      scrollingElement: { get scrollHeight() { return order.reduce((sum, node) => sum + heightOf(node), 0); } } },
+    location: { href: 'https://example.com/research/example.html' + hash, hash },
+    history: { replaceState(...args) { historyCalls.push(args); }, pushState(...args) { historyCalls.push(args); } },
+    matchMedia: query => ({ matches: query.includes('max-width') ? mobile : reduced, addEventListener() {} }),
+    innerHeight: viewport, innerWidth: 1200, scrollY: 0, Element: class {}, performance: { now: () => now },
+    getComputedStyle: () => ({ lineHeight: '20px', getPropertyValue: () => '' }),
+    addEventListener(type, fn) { if (!listeners.has(type)) listeners.set(type, []); listeners.get(type).push(fn); },
+    requestAnimationFrame(fn) { frames.set(++id, fn); return id; }, cancelAnimationFrame(id) { frames.delete(id); },
+    ResizeObserver: class { observe() {} }
+  };
+  context.window = context;
+  function fire(type, event = {}) { for (const fn of listeners.get(type) || []) fn(event); }
+  context.scrollTo = ({ top }) => {
+    context.scrollY = Math.min(Math.max(0, top), Math.max(0, context.document.scrollingElement.scrollHeight - context.innerHeight));
+    scrolls.push(context.scrollY); fire('scroll');
+  };
+  if (withWheel) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../wheel-scroll.js'), 'utf8'), context);
   vm.runInNewContext(source.replace(/\}\)\(\);\s*$/, `
-    globalThis.testing = { measure, render, navigateTo, blockPosition, blockHold,
-      get transitionTravel() { return transitionTravel; } };
+    globalThis.testing = { measure, render, navigateTo, blockPosition, blockHold, partFromHash,
+      get introTrack() { return introTrack; } };
   })();`), context);
   function advance(milliseconds) {
     const end = now + milliseconds;
     while (now < end) {
       now = Math.min(end, now + 10);
-      for (const [key, timer] of [...timers]) {
-        if (timer.due <= now && timers.delete(key)) timer.callback();
-      }
-      const batch = [...frames]; frames.clear();
-      for (const [, callback] of batch) callback(now);
+      const batch = [...frames.values()]; frames.clear(); batch.forEach(fn => fn(now));
     }
   }
-  function scroll(top) { context.scrollY = top; fire('scroll'); }
-  return { api: context.testing, context, opening, overview, intro, methods, next, scrolls, fire, advance, scroll };
+  function scroll(top) { context.scrollY = top; fire('scroll'); advance(10); }
+  function wheel(deltaY) {
+    const event = { deltaY, deltaX: 0, deltaMode: 0, cancelable: true,
+      composedPath: () => [body], preventDefault() { this.defaultPrevented = true; } };
+    fire('wheel', event); return event;
+  }
+  const current = () => nav.find(link => link.attrs['aria-current'])?.dataset.projectNav;
+  return { context, api: context.testing, opening, overview, methods, next, related, intro, scenes, media,
+    nav, scrolls, historyCalls, fire, advance, scroll, wheel, current };
 }
 
 let passed = 0;
 function test(name, run) { run(); passed += 1; console.log(`PASS ${name}`); }
-function transition(h, index, progress) {
-  const start = h.api.blockPosition(index) + h.api.blockHold(index);
-  const end = h.api.blockPosition(index + 1);
-  return { start, end, position: start + (end - start) * progress };
-}
-
-for (const progress of [0.25, 0.5, 0.75]) {
-  test(`500ms pause settles transition at ${progress} to nearest boundary`, () => {
-    const h = harness(); const t = transition(h, 2, progress); h.scroll(t.position);
-    h.advance(499); assert.equal(h.scrolls.length, 0);
-    h.advance(1); assert.equal(h.scrolls.length, 1, 'Snap begins after exactly 500ms');
-    h.advance(600); assert.equal(h.context.scrollY, progress < 0.5 ? t.start : t.end);
-    const completed = h.scrolls.length; h.advance(1200);
-    assert.equal(h.scrolls.length, completed, 'Snap must not loop after completing');
-  });
-}
-
-test('new scrolling restarts the idle countdown', () => {
-  const h = harness(); const t = transition(h, 2, 0.3); h.scroll(t.position); h.advance(400);
-  h.scroll(t.position + 10); h.advance(499); assert.equal(h.scrolls.length, 0);
-  h.advance(1); assert.equal(h.scrolls.length, 1);
-});
-
-for (const kind of ['reading', 'cinematic', 'opening', 'boundary']) {
-  test(`no snap during ${kind}`, () => {
-    const h = harness(); const positions = {
-      reading: h.api.blockPosition(2) + 700,
-      cinematic: h.api.blockPosition(1) + 3000,
-      opening: 20, boundary: transition(h, 2, 0).start
-    };
-    h.scroll(positions[kind]); h.advance(2000); assert.equal(h.scrolls.length, 0);
-  });
-}
-
-for (const input of ['wheel', 'keydown', 'pointerdown', 'touchstart']) {
-  test(`${input} cancels an active snap`, () => {
-    const h = harness(); h.scroll(transition(h, 2, 0.7).position); h.advance(600);
-    assert.ok(h.scrolls.length > 1); h.fire(input); const stoppedAt = h.context.scrollY;
-    h.advance(1000); assert.equal(h.context.scrollY, stoppedAt);
-  });
-}
-
-test('finger contact delays snapping until release and momentum stops', () => {
-  const h = harness(); h.fire('pointerdown'); h.fire('touchstart');
-  const t = transition(h, 2, 0.6); h.scroll(t.position); h.advance(2000);
-  assert.equal(h.scrolls.length, 0); h.fire('pointerup'); h.advance(600);
-  assert.equal(h.scrolls.length, 0); h.fire('touchend', { touches: [] }); h.advance(200);
-  h.scroll(t.position + 10); h.advance(499); assert.equal(h.scrolls.length, 0);
-  h.advance(700); assert.equal(h.context.scrollY, t.end);
-});
-
-test('reduced motion settles immediately after the idle delay', () => {
-  const h = harness({ reduced: true }); const t = transition(h, 2, 0.7);
-  h.scroll(t.position); h.advance(499); assert.equal(h.scrolls.length, 0);
-  h.advance(1); assert.equal(h.context.scrollY, t.end);
-});
-
-test('explicit navigation is not interrupted by the idle timer', () => {
-  const h = harness(); h.api.navigateTo('section-five'); h.advance(4000);
-  assert.equal(h.context.scrollY, h.api.blockPosition(3));
-  const completed = h.scrolls.length; h.advance(1200); assert.equal(h.scrolls.length, completed);
-});
-
-for (const [viewport, methodsHeight] of [[1000, 600], [1000, 1600], [640, 2100]]) {
-  test(`gap and content reachability at viewport ${viewport}, content ${methodsHeight}`, () => {
-    const h = harness({ viewport, methodsHeight });
-    h.api.navigateTo('section-four', 'auto');
-    const end = transition(h, 2, 0).start; h.context.scrollY = end; h.api.render();
-    const contentShift = parseFloat(h.methods.style.values['--project-content-offset']);
-    const bottom = h.methods.marginTop + h.methods.offsetHeight - contentShift;
-    assert.ok(bottom <= viewport, 'Content bottom is reachable before the transition');
-    h.context.scrollY = transition(h, 2, 0.5).position; h.api.render();
-    const outgoingBottom = bottom + parseFloat(h.methods.style.values['--project-block-offset']);
-    const incomingTop = h.next.marginTop + parseFloat(h.next.style.values['--project-block-offset']);
-    assert.ok(incomingTop - outgoingBottom >= viewport * 0.1 - 0.01);
-    h.methods.offsetHeight += 400; h.api.measure();
-    assert.ok(h.api.transitionTravel[2] >= viewport - h.next.marginTop);
-    h.context.scrollY = transition(h, 2, 0).start; h.api.render();
-    assert.ok(h.methods.marginTop + h.methods.offsetHeight
-      - parseFloat(h.methods.style.values['--project-content-offset']) <= viewport);
-    assert.equal(h.intro.dataset.projectHold, '900', 'Cinematic hold remains unchanged');
-  });
-}
-
-test('zero gap still positions content-sized sections correctly', () => {
-  const h = harness({ gap: 0 }); h.api.navigateTo('section-five', 'auto');
-  assert.equal(h.next.style.values['--project-block-offset'], '0px');
-});
 
 for (const cinematic of [false, true]) {
-  test(`title and overview are independent content-sized sections, cinematic=${cinematic}`, () => {
-    const h = harness({ withOverview: true, cinematic });
-    h.api.navigateTo('opening', 'auto'); assert.equal(h.context.scrollY, 0);
-    assert.equal(h.opening.attrs['aria-hidden'], 'false');
-    h.api.navigateTo('overview', 'auto');
-    assert.equal(h.context.scrollY, h.api.blockPosition(1));
-    assert.equal(h.overview.attrs['aria-hidden'], 'false');
-    h.context.scrollY = transition(h, 1, 0).start; h.api.render();
-    assert.ok(h.overview.offsetHeight + h.overview.marginTop
-      - parseFloat(h.overview.style.values['--project-content-offset']) <= 1000);
-    const t = transition(h, 0, 0.75); h.scroll(t.position); h.advance(1200);
-    assert.equal(h.context.scrollY, t.end, 'Title-to-overview transition snaps');
-    h.opening.offsetHeight = 1600; h.api.measure();
-    h.context.scrollY = transition(h, 0, 0).start; h.api.render();
-    assert.ok(h.opening.offsetHeight
-      - parseFloat(h.opening.style.values['--project-content-offset']) <= 1000);
+  test(`ordinary sections remain accessible and in flow, cinematic=${cinematic}`, () => {
+    const h = harness({ cinematic });
+    for (const block of [h.opening, h.overview, h.methods, h.next, h.related]) {
+      assert.equal(block.inert, false); assert.equal(block.attrs['aria-hidden'], undefined);
+    }
+    assert.equal(h.api.blockPosition(1), 300, 'Overview starts directly after the title');
+    h.scroll(h.api.blockPosition(cinematic ? 3 : 2) + 100); h.advance(3000);
+    assert.equal(h.scrolls.length, 0, 'Reading/pauses never trigger automatic scrolling');
+    assert.equal(h.methods.style.values['--project-block-offset'], undefined);
   });
 }
 
-test('late image or font growth above the reader preserves their section and place', () => {
-  const h = harness({ withOverview: true, cinematic: false });
-  h.api.navigateTo('section-four', 'auto');
-  h.context.scrollY += 200; h.api.render();
-  const previousPosition = h.context.scrollY;
-  h.opening.children[0].offsetHeight += 500; h.opening.offsetHeight += 500;
-  h.api.measure();
-  assert.equal(h.context.scrollY, previousPosition + 500);
-  assert.equal(h.methods.attrs['aria-hidden'], 'false');
-});
-
-test('image growth during a transition preserves its progress', () => {
-  const h = harness({ withOverview: true, cinematic: false });
-  h.context.scrollY = transition(h, 2, 0.3).position; h.api.render();
-  h.opening.children[0].offsetHeight += 500; h.opening.offsetHeight += 500;
-  h.api.measure();
-  assert.equal(h.context.scrollY, transition(h, 2, 0.3).position);
-});
-
-for (const direction of [-1, 1]) {
-  test(`coarse wheel settles a project transition in direction ${direction}`, () => {
-    const h = harness({ withWheel: true });
-    const t = transition(h, 2, direction > 0 ? 0 : 1);
-    h.scroll(t.position);
-    h.fire('wheel', { deltaY: direction * 50, deltaX: 0, deltaMode: 0, cancelable: true,
-      composedPath: () => [h.context.document.body], preventDefault() {} });
-    h.advance(180);
-    assert.equal(h.context.scrollY, t.position + direction * 50);
-    h.advance(499); assert.equal(h.context.scrollY, t.position + direction * 50);
-    h.advance(601); assert.equal(h.context.scrollY, direction > 0 ? t.end : t.start);
+for (const viewport of [640, 1000]) {
+  test(`navigation tracks actual short/tall section positions at ${viewport}px`, () => {
+    const h = harness({ viewport, cinematic: false, methodsHeight: viewport * 2.5 });
+    h.api.navigateTo('overview', 'auto'); assert.equal(h.context.scrollY, 300);
+    h.api.navigateTo('section-four', 'auto'); assert.equal(h.context.scrollY, 800);
+    assert.equal(h.current(), 'section-four');
   });
 }
 
-console.log(`${passed} timeline checks passed.`);
+test('a short final section becomes current at the real document end', () => {
+  const h = harness({ cinematic: false }); h.api.navigateTo('related-projects', 'auto');
+  assert.equal(h.context.scrollY, h.context.document.scrollingElement.scrollHeight - 1000);
+  assert.equal(h.current(), 'related-projects');
+});
+
+test('explicit navigation finishes at the section even after layout changes', () => {
+  const h = harness(); h.api.navigateTo('section-four'); h.advance(300);
+  h.opening.offsetHeight += 200; h.advance(4000);
+  assert.equal(h.context.scrollY, h.api.blockPosition(3));
+  const count = h.scrolls.length; h.advance(2000); assert.equal(h.scrolls.length, count);
+});
+
+for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+  test(`${type} interrupts explicit navigation`, () => {
+    const h = harness(); h.api.navigateTo('section-four'); h.advance(100);
+    h.fire(type); const position = h.context.scrollY; h.advance(4000);
+    assert.equal(h.context.scrollY, position);
+  });
+}
+
+test('coarse wheel input stays native in ordinary reading sections', () => {
+  const h = harness({ withWheel: true }); h.api.navigateTo('section-four', 'auto');
+  const before = h.context.scrollY;
+  assert.equal(h.wheel(100).defaultPrevented, undefined); h.advance(3000);
+  assert.equal(h.context.scrollY, before, 'Runtime leaves the native wheel action to the browser');
+});
+
+test('the cinematic hold remains 900vh inside a viewport-plus-hold track', () => {
+  const h = harness(); assert.equal(h.api.blockHold(2), 9000);
+  assert.equal(parseFloat(h.api.introTrack.style.height), 10000);
+  assert.equal(h.api.blockPosition(3), h.api.blockPosition(2) + 10000);
+});
+
+test('cinematic scene/media opacity retains the existing timing formulas', () => {
+  const h = harness(); h.scroll(h.api.blockPosition(2) + 9000 * 0.1);
+  assert.equal(h.scenes[0].style.values['--intro-scene-opacity'], '1.000');
+  assert.equal(h.scenes[1].style.values['--intro-scene-opacity'], '0.000');
+  h.scroll(h.api.blockPosition(2) + 9000 * 0.25);
+  assert.equal(h.scenes[1].style.values['--intro-scene-opacity'], '1.000');
+  assert.equal(h.media.style.values['--intro-media-opacity'], '0.820');
+  assert.equal(h.scenes[1].style.pointerEvents, 'auto');
+});
+
+test('cinematic wheel input glides without idle snapping', () => {
+  const h = harness({ withWheel: true }); h.scroll(h.api.blockPosition(2) + 1800);
+  const before = h.context.scrollY;
+  assert.equal(h.wheel(100).defaultPrevented, true); h.advance(180);
+  assert.equal(h.context.scrollY, before + 100);
+  const count = h.scrolls.length; h.advance(3000); assert.equal(h.scrolls.length, count);
+});
+
+test('cinematic resize preserves scene progress', () => {
+  const h = harness(); h.scroll(h.api.blockPosition(2) + 4500);
+  h.context.innerHeight = 800; h.api.measure();
+  assert.equal(h.api.blockHold(2), 7200);
+  assert.equal(h.context.scrollY, h.api.blockPosition(2) + 3600);
+});
+
+test('fractional cinematic boundary rounding retains the opening scene on resize', () => {
+  const h = harness(); h.scroll(h.api.blockPosition(2) - 0.2);
+  h.opening.offsetHeight += 500; h.context.innerWidth = 600; h.api.measure();
+  assert.equal(h.context.scrollY, h.api.blockPosition(2));
+});
+
+test('ordinary content resizing does not programmatically move the reader', () => {
+  const h = harness(); h.scroll(h.api.blockPosition(3) + 200);
+  h.opening.offsetHeight += 500; h.api.measure();
+  assert.equal(h.scrolls.length, 0);
+});
+
+test('responsive reflow above the cinematic track preserves its scene progress', () => {
+  const h = harness(); h.scroll(h.api.blockPosition(2) + 4500);
+  h.opening.offsetHeight += 500; h.context.innerWidth = 600; h.api.measure();
+  assert.equal(h.context.scrollY, h.api.blockPosition(2) + 4500);
+});
+
+test('layout reflow cannot overwrite cached cinematic progress before measurement', () => {
+  const h = harness(); h.scroll(h.api.blockPosition(2) + 4500);
+  h.opening.offsetHeight += 500; h.api.render(); h.api.measure();
+  assert.equal(h.context.scrollY, h.api.blockPosition(2) + 4500);
+});
+
+test('reduced motion navigates immediately and shows a stable cinematic scene', () => {
+  const h = harness({ reduced: true }); h.api.navigateTo('section-four');
+  assert.equal(h.context.scrollY, h.api.blockPosition(3));
+  h.scroll(h.api.blockPosition(2) + 2250);
+  assert.equal(h.scenes[1].style.values['--intro-scene-opacity'], '1.000');
+  assert.equal(h.scenes[0].style.values['--intro-scene-opacity'], '0.000');
+});
+
+test('initial deep links resolve to actual section positions', () => {
+  const h = harness({ hash: '#project-section-four' });
+  assert.equal(h.context.scrollY, h.api.blockPosition(3));
+  assert.equal(h.current(), 'section-four');
+});
+
+test('hash changes and history navigation resolve sections without snaps', () => {
+  const h = harness({ cinematic: false }); h.context.location.hash = '#project-overview'; h.fire('hashchange');
+  assert.equal(h.context.scrollY, 300); h.context.location.hash = '#project-section-four'; h.fire('popstate');
+  assert.equal(h.context.scrollY, 800);
+});
+
+test('navigation click updates history and arrives at its section', () => {
+  const h = harness({ cinematic: false }); const link = h.nav.find(link => link.dataset.projectNav === 'overview');
+  link.fire('click', { preventDefault() {} }); h.advance(2000);
+  assert.equal(h.historyCalls.at(-1)[2], '#project-overview'); assert.equal(h.context.scrollY, 300);
+});
+
+test('desktop navigation text follows the dark section behind each link', () => {
+  const h = harness({ cinematic: false }); h.scroll(h.api.blockPosition(3) - 200);
+  assert.equal(h.nav[0].style.color, '#fff');
+});
+
+test('mobile bottom navigation remains legible on its dark bar', () => {
+  const h = harness({ mobile: true, cinematic: false });
+  assert.equal(h.nav[0].style.color, '#fff');
+});
+
+console.log(`${passed} continuous project layout checks passed.`);
 module.exports = { passed };

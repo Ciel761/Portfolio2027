@@ -1,8 +1,7 @@
 /* Shared content sizing for research and design pages. The cinematic intro
    deliberately has no data-project-content-height attribute. */
 :root {
-  --project-section-gap: 10;
-  --project-section-snap-delay: 500;
+  --project-section-space: clamp(2rem, 6vh, 4rem);
 }
 
 .project-natural-layout {
@@ -207,7 +206,70 @@
   html:not([data-project-intro-active]) .project-natural-layout .overlay-footer { display: none; }
 }
 
+/* Continuous reading: only the cinematic block has a sticky scroll track. */
+.project-continuous-layout .project-page {
+  height: auto;
+}
+
+html .project-continuous-layout .project-page-stage {
+  position: static;
+  height: auto;
+  overflow: visible;
+  background: transparent;
+  filter: none;
+  transition: none;
+}
+
+.project-continuous-layout [data-project-content-height] {
+  position: relative;
+  inset: auto;
+  height: auto;
+  margin: 0;
+  padding-block: var(--project-section-space);
+  visibility: visible;
+  transform: none;
+  background: #fff;
+  color: #000;
+}
+
+.project-continuous-layout [data-project-content-height][data-project-dark] {
+  background: #000;
+  color: #fff;
+}
+
+.project-continuous-layout .project-cinematic-track {
+  position: relative;
+  background: #000;
+}
+
+.project-continuous-layout [data-project-intro] {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  margin: 0;
+  visibility: visible;
+  transform: none;
+  background: #000;
+}
+
+html.focus-on-overlay .project-continuous-layout :is([data-project-content-height], [data-project-intro]) {
+  filter: blur(var(--content-overlay-focus-blur));
+}
+
+html.overlay-always-clear .project-continuous-layout :is([data-project-content-height], [data-project-intro]) {
+  filter: none;
+}
+
+@media (max-width: 767px) {
+  .project-continuous-layout [data-project-content-height] {
+    padding-block-start: max(var(--project-section-space), 4rem);
+    padding-block-end: max(var(--project-section-space), calc(4rem + env(safe-area-inset-bottom)));
+  }
+}
+
 @media print {
+  .project-continuous-layout .project-cinematic-track { height: auto !important; }
+  .project-continuous-layout [data-project-intro] { position: static; height: auto; }
   .project-natural-layout [data-project-content-height] {
     position: static;
     height: auto;

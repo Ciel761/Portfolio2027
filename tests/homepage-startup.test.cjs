@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const source = fs.readFileSync(path.join(__dirname, '../layout.js'), 'utf8');
 
-function harness({ hash = '', height = 800, restoredScroll = 0, reduced = false, withWheel = false } = {}) {
+function harness({ hash = '', height = 800, restoredScroll = 0, reduced = false, withWheel = false, naturalStageHeight = height, brokenCard = false, staleMainRect = false } = {}) {
   const listeners = new Map();
   const frames = new Map();
   const observers = [];
@@ -28,7 +28,11 @@ function harness({ hash = '', height = 800, restoredScroll = 0, reduced = false,
     };
   }
   const root = element(); const stage = element();
-  stage.clientHeight = height; stage.clientWidth = 1200;
+  Object.defineProperty(stage, 'clientHeight', {
+    get: () => root.classList.contains('block-layout') ? height : naturalStageHeight,
+    set: value => { height = value; }
+  });
+  stage.clientWidth = 1200;
   const main = element();
   const names = ['home', 'featured', 'research', 'design', 'news', 'experience', 'contact'];
   const headings = names.map(id => ({ id: id + '-heading', textContent: id, offsetTop: 0, offsetHeight: 40 }));
@@ -39,11 +43,20 @@ function harness({ hash = '', height = 800, restoredScroll = 0, reduced = false,
     return block;
   });
   blocks.at(-1).attrs['data-home-contact'] = '';
+  const navLinks = names.map(id => {
+    const link = element(); link.hash = '#' + id;
+    link.addEventListener = (name, fn) => { if (name === 'click') link.click = fn; };
+    return link;
+  });
+  const errors = [];
+  const failedRow = element(); failedRow.closest = () => null;
+  failedRow.querySelector = () => { throw new Error('Card enhancement unavailable'); };
   const context = {
+    console: { error: (...args) => errors.push(args) },
     document: {
       documentElement: root,
-      querySelector(selector) { return ({ main, '.block-stage': stage, '[data-home-contact]': blocks.at(-1) })[selector] || null; },
-      querySelectorAll(selector) { return selector === '.layout-block' ? blocks : []; },
+      querySelector(selector) { return blocks.find(block => '#' + block.id === selector) || ({ main, '.block-stage': stage, '[data-home-contact]': blocks.at(-1) })[selector] || null; },
+      querySelectorAll(selector) { return selector === '.layout-block' ? blocks : selector === '.overlay-nav a[href^="#"]' ? navLinks : selector === '.card-row' && brokenCard ? [failedRow] : []; },
       getElementById(id) { return headings.find(h => h.id === id) || null; }
     },
     location: { href: 'https://ciel761.github.io/Portfolio2027/' + hash, hash },
@@ -64,7 +77,8 @@ function harness({ hash = '', height = 800, restoredScroll = 0, reduced = false,
     clearTimeout(id) { timers.delete(id); },
     ResizeObserver: class { constructor(callback) { observers.push(callback); } observe() {} }
   };
-  main.getBoundingClientRect = () => ({ top: -context.scrollY });
+  main.getBoundingClientRect = () => ({ top: staleMainRect ? 0 : -context.scrollY });
+  blocks.forEach(block => { block.closest = () => block; });
   context.window = context;
   context.document.body = {};
   context.document.scrollingElement = { scrollHeight: 20000 };
@@ -92,7 +106,7 @@ function harness({ hash = '', height = 800, restoredScroll = 0, reduced = false,
     return event;
   }
   const active = () => blocks.find(block => block.attrs['aria-hidden'] === 'false')?.id;
-  return { context, root, stage, blocks, api: context.testing, active, fire, flush, observers, advance, wheel };
+  return { context, root, stage, blocks, api: context.testing, active, navLinks, errors, fire, flush, observers, advance, wheel };
 }
 
 let passed = 0;
@@ -173,6 +187,31 @@ test('card snapping does not compete with explicit section navigation', () => {
   h.api.animateSectionNavigation(target);
   for (let step = 0; step < 400; step += 1) { h.advance(10); h.fire('scroll'); }
   assert.equal(h.context.scrollY, target);
+});
+
+test('first measurement uses the viewport instead of the unpinned document height', () => {
+  const h = harness({ naturalStageHeight: 12000 });
+  assert.equal(h.api.blockStart(2), 3200);
+  h.navLinks[2].click({ preventDefault() {} }); h.advance(4000);
+  assert.equal(h.active(), 'research'); assert.equal(h.context.scrollY, 3200);
+});
+
+test('a failed card enhancement leaves scrolling and navigation working', () => {
+  const h = harness({ brokenCard: true }); h.flush();
+  assert.equal(h.errors.length, 1);
+  h.navLinks[2].click({ preventDefault() {} }); h.advance(4000);
+  assert.equal(h.active(), 'research');
+  h.context.scrollY = h.api.blockStart(4); h.fire('scroll'); h.flush();
+  assert.equal(h.active(), 'news');
+});
+
+test('section rendering follows document scrolling without reading a moving main rectangle', () => {
+  const h = harness({ staleMainRect: true }); h.flush();
+  h.context.scrollY = h.api.blockStart(2); h.fire('scroll'); h.flush();
+  assert.equal(h.active(), 'research');
+  h.context.location.hash = '#contact'; h.fire('hashchange');
+  assert.equal(h.active(), 'contact');
+  assert.equal(h.context.scrollY, h.api.blockStart(6));
 });
 
 console.log(`${passed} homepage startup and scroll checks passed.`);
