@@ -84,7 +84,7 @@
     assert(win.scrollY > 0, 'Document did not scroll to Research');
   }, { design: false, 'featured-themes': false });
 
-  const narrowSizes = [[320, 568], [390, 844], [705, 768], [844, 390], [900, 1200]];
+  const narrowSizes = [[320, 568], [390, 844], [602, 768], [705, 768], [844, 390], [900, 1200]];
   for (const [width, height] of narrowSizes) {
     await check(`Responsive opening and News at ${width} × ${height}`, 'index.html', [], async (doc, win) => {
       const settled = () => new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
@@ -100,6 +100,12 @@
       const news = doc.querySelector('.news-carousel-cards');
       const cards = [...news.querySelectorAll('article')];
       const boxes = cards.map(card => card.getBoundingClientRect());
+      cards.forEach(card => {
+        const slot = card.querySelector('.news-card-media').getBoundingClientRect();
+        const date = card.querySelector('.news-card-date').getBoundingClientRect();
+        assert(slot.width > 0 && Math.abs(slot.height - slot.width * 9 / 16) < 1, 'News image slot must reserve a 16:9 area');
+        assert(slot.bottom < date.top, 'News image slot must sit above the date');
+      });
       assert(boxes[0].top >= news.querySelector('h1').getBoundingClientRect().bottom, 'News heading overlaps the first card');
       if (width < 576) assert(boxes[0].left === boxes[1].left, 'Phone News must use one column');
       else assert(boxes[1].left > boxes[0].right && boxes[1].top > boxes[0].top, 'Wide News needs staggered columns');
