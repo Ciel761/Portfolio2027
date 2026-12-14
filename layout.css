@@ -576,7 +576,7 @@ html.block-layout.overlay-always-clear .layout-block { filter: none; }
   .news-waterfall .card-track {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
+    gap: 0.625rem;
     align-items: start;
     width: 100%;
     height: auto;
@@ -597,7 +597,7 @@ html.block-layout.overlay-always-clear .layout-block { filter: none; }
     position: static;
     width: 100%;
     height: auto;
-    padding: clamp(1.15rem, 3.5vw, 2rem);
+    padding: clamp(0.75rem, 1.5vw, 1rem);
     gap: 0.4rem;
     border-radius: clamp(0.875rem, 3vw, 1.75rem);
     overflow: visible;
