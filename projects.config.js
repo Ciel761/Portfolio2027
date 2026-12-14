@@ -10,7 +10,7 @@ window.PORTFOLIO_HOME_SECTIONS = {
 window.PORTFOLIO_PROJECTS = [
   {
     id: 'immersive-scholarly-sensemaking',
-    title: 'Sense-able Scholarly Sensemaking',
+    title: 'Beyond Paper and Text: Speculating the Future of Scholarly Sensemaking',
     path: 'research/immersive-scholarly-sensemaking.html',
     visible: true
   },

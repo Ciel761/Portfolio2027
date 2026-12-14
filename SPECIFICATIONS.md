@@ -600,3 +600,5 @@ The October 2026 dissertation proposal defense in College Park and October 2023 
 ### Research gallery scrolling
 
 Scrolling into Research uses a 25vh entrance, followed by 60vh between adjacent visible cards. Explicit Research navigation and the initial Research fragment land on the first card. Reduced motion skips the entrance. Fine scroll gestures retain intermediate progress; coarse wheel ticks settle in the direction of travel. Dot selection and keyboard navigation use the same document positions as vertical scrolling. Research indicator buttons have 44px square hit areas around the existing dots.
+
+The display name of the immersive scholarly sensemaking project is now **Beyond Paper and Text: Speculating the Future of Scholarly Sensemaking**. The existing project URL continues to serve the case study.

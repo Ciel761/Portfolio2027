@@ -650,6 +650,16 @@ html.block-layout.overlay-always-clear .layout-block { filter: none; }
   .news-waterfall .card a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 }
 
+@media screen and (max-width: 36rem), screen and (max-height: 36rem) {
+  .card.research-long-title {
+    padding: clamp(0.75rem, calc(var(--card-size) * 0.085), 4vh);
+  }
+  .research-long-title h3 {
+    font-size: clamp(0.9375rem, calc(var(--card-size) * 0.075), 1.17rem);
+    line-height: 1.15;
+  }
+}
+
 @media screen and (min-width: 36rem) {
   .news-waterfall .card-track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
