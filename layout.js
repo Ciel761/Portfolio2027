@@ -15,6 +15,9 @@
   const featuredThemesBlock = document.querySelector('[data-featured-themes]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const home = blocks[0];
+  const research = document.querySelector('.layout-block[aria-labelledby="research"]');
+  const researchCount = research?.querySelectorAll('.card-item').length || 0;
+  let researchIntro = 0;
   const news = document.querySelector('.news-waterfall');
   const biography = home.querySelector('.home-biography');
   const newsTrack = news?.querySelector('.card-track');
@@ -51,6 +54,9 @@
 
   const blockStart = index => blockStarts[index] || 0;
   const blockHold = index => blockHolds[index] || 0;
+  const entranceLength = index => Math.min(blockHold(index), blocks[index] === research ? researchIntro : entrance);
+  const sectionTarget = index => mainTop + blockStart(index)
+    + (blocks[index] === research ? Math.ceil(entranceLength(index)) : 0);
   const wheelScroll = window.createWheelScroll?.({
     isEnabled: () => {
       if (!layoutReady || !root.classList.contains('block-layout')) return false;
@@ -224,7 +230,9 @@
     defaultHold = Math.max(0, number('--block-height', 150) - 100) * viewport / 100;
     transition = Math.max(0, number('--transition-height', 10)) * viewport / 100;
     entrance = Math.max(0, number('--block-entrance-height', 20)) * viewport / 100;
+    researchIntro = reduced.matches ? 0 : viewport * 0.25;
     blockHolds = blocks.map(block => {
+      if (block === research) return researchIntro + Math.max(1, researchCount - 1) * viewport * 0.6;
       const customHold = parseFloat(block.dataset.blockHold);
       return Number.isFinite(customHold) ? Math.max(0, customHold) * viewport / 100 : defaultHold;
     });
@@ -261,7 +269,7 @@
       titleEntranceOffsets.set(block, viewport / 2 - titleCenter + (block === news ? newsIntro : 0));
     });
     if (previousBlock) {
-      scrollTo({ top: mainTop + blockStart(blocks.indexOf(previousBlock)), behavior: 'auto' });
+      scrollTo({ top: sectionTarget(blocks.indexOf(previousBlock)), behavior: 'auto' });
     }
     render();
   }
@@ -308,7 +316,7 @@
         block.style.setProperty('--block-title-y', `${shift}px`);
       } else if (block.hasAttribute('data-home-entrance')) {
         const localDistance = distance - blockStart(i);
-        const blockEntrance = Math.min(blockHold(i), entrance);
+        const blockEntrance = entranceLength(i);
         const rawEntranceProgress = i < index
           ? 1
           : i > index
@@ -331,7 +339,7 @@
     });
 
     const cardController = cardControllers.get(blocks[index]);
-    const currentEntrance = Math.min(blockHold(index), entrance);
+    const currentEntrance = entranceLength(index);
     const carouselDistance = Math.max(0, blockHold(index) - currentEntrance);
     const cardProgress = carouselDistance > 0
       ? clamp((distance - blockStart(index) - currentEntrance) / carouselDistance, 0, 1)
@@ -340,7 +348,7 @@
 
     if (featuredThemesBlock) {
       const featuredIndex = blocks.indexOf(featuredThemesBlock);
-      const featuredEntrance = Math.min(blockHold(featuredIndex), entrance);
+      const featuredEntrance = entranceLength(featuredIndex);
       const featuredCarouselDistance = Math.max(0, blockHold(featuredIndex) - featuredEntrance);
       const localDistance = distance - blockStart(featuredIndex);
       const rawFeaturedEntrance = featuredEntrance > 0
@@ -397,7 +405,7 @@
     const index = blocks.findIndex(block => block.id === id || [...block.querySelectorAll('[id]')].some(el => el.id === id));
     if (index < 0 || !root.classList.contains('block-layout')) return;
     cancelSectionNavigation();
-    scrollTo({ top: mainTop + blockStart(index), behavior: 'auto' });
+    scrollTo({ top: sectionTarget(index), behavior: 'auto' });
     render();
   }
 
@@ -405,7 +413,7 @@
     if (!root.classList.contains('block-layout')) return;
     const index = blocks.indexOf(featuredThemesBlock);
     if (index < 0) return;
-    const featuredEntrance = Math.min(blockHold(index), entrance);
+    const featuredEntrance = entranceLength(index);
     const carouselDistance = Math.max(0, blockHold(index) - featuredEntrance);
     const progress = clamp(Number(event.detail?.progress) || 0, 0, 1);
     const target = mainTop + blockStart(index) + featuredEntrance + progress * carouselDistance;
@@ -427,8 +435,10 @@
       const distance = Math.max(0, scrollY - mainTop);
       const { index, progress } = timelineState(distance);
       if (progress > 0 || blocks[index] === news) return;
+      // Slow touch and trackpad gestures can accumulate between projects.
+      if (blocks[index] === research && !wheelScroll?.direction) return;
       const localDistance = distance - blockStart(index);
-      const blockEntrance = Math.min(blockHold(index), entrance);
+      const blockEntrance = entranceLength(index);
       if (localDistance < 0 || localDistance > blockHold(index)) return;
       if (localDistance < blockEntrance && blocks[index].hasAttribute('data-home-entrance')) {
         const nearestPoint = snapIndex(localDistance / blockEntrance) * blockEntrance;
@@ -637,7 +647,7 @@
         if (!range) return;
         const blockIndex = blocks.indexOf(effectScope);
         if (blockIndex < 0) return;
-        const controllerEntrance = Math.min(blockHold(blockIndex), entrance);
+        const controllerEntrance = entranceLength(blockIndex);
         const progress = clamp(row.scrollLeft / range, 0, 1);
         syncingPageFromRow = true;
         const carouselDistance = Math.max(0, blockHold(blockIndex) - controllerEntrance);
@@ -649,7 +659,7 @@
         if (!verticalEnabled() || cards.length <= 1) return;
         const blockIndex = blocks.indexOf(effectScope);
         if (blockIndex < 0) return;
-        const controllerEntrance = Math.min(blockHold(blockIndex), entrance);
+        const controllerEntrance = entranceLength(blockIndex);
         const snappedCard = snapIndex(clamp(progress, 0, 1) * (cards.length - 1));
         const snappedProgress = snappedCard / (cards.length - 1);
         const carouselDistance = Math.max(0, blockHold(blockIndex) - controllerEntrance);
@@ -662,6 +672,20 @@
 
       const scrollToFocus = (index, returnFocus = false) => {
         const next = clamp(index, 0, cards.length - 1);
+        if (effectScope === research && verticalEnabled() && layoutReady) {
+          const blockIndex = blocks.indexOf(research);
+          const intro = entranceLength(blockIndex);
+          const travel = blockHold(blockIndex) - intro;
+          const target = Math.ceil(mainTop + blockStart(blockIndex) + intro + travel * next / Math.max(1, cards.length - 1));
+          cancelSectionNavigation();
+          if (returnFocus) {
+            cancelCardSnap();
+            row.focus({ preventScroll: true });
+            scrollTo({ top: target, behavior: 'auto' });
+            render();
+          } else animateCardSnap(target);
+          return;
+        }
         const firstOffset = items[0].offsetLeft;
         row.scrollTo({
           left: items[next].offsetLeft - firstOffset,
@@ -743,7 +767,7 @@
       if (blockIndex < 0) return;
       event.preventDefault();
       history.pushState(null, '', link.hash);
-      animateSectionNavigation(mainTop + blockStart(blockIndex));
+      animateSectionNavigation(sectionTarget(blockIndex));
     });
   });
   addEventListener('scroll', () => {

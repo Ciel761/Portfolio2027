@@ -596,3 +596,7 @@ News cards use 0.75rem to 1rem of internal padding. Across all News layouts, the
 News cards show the image, headline, date, then location or organization in reading order. Headlines use the authored capitalization and scale from 16 to 18px at the default text size. Secondary details use regular-weight gray text, with a small outline pin for locations or a building for organizations.
 
 The October 2026 dissertation proposal defense in College Park and October 2023 CSCW poster presentation in Minneapolis appear in News. The poster’s project link is optional: when the project is hidden, the poster remains visible with a plain-text headline.
+
+### Research gallery scrolling
+
+Scrolling into Research uses a 25vh entrance, followed by 60vh between adjacent visible cards. Explicit Research navigation and the initial Research fragment land on the first card. Reduced motion skips the entrance. Fine scroll gestures retain intermediate progress; coarse wheel ticks settle in the direction of travel. Dot selection and keyboard navigation use the same document positions as vertical scrolling. Research indicator buttons have 44px square hit areas around the existing dots.

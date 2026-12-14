@@ -111,6 +111,44 @@
     assert(win.scrollY > 0, 'Document did not scroll to Research');
   }, { design: false, 'featured-themes': false });
 
+  for (const [width, height] of [[1084, 768], [390, 844]]) {
+    await check(`Research scroll timing and controls at ${width}px`, 'index.html', [], async (doc, win) => {
+      const settle = () => new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+      await settle();
+      win.dispatchEvent(new win.Event('pointerdown'));
+      win.history.pushState = () => {};
+      doc.documentElement.style.setProperty('--section-nav-duration', '0');
+      doc.documentElement.style.setProperty('--card-snap-duration', '0');
+      doc.querySelector('nav a[href="#research"]').click();
+      await settle();
+      const section = doc.querySelector('[aria-labelledby="research"]');
+      const row = section.querySelector('.card-row');
+      const cards = [...row.querySelectorAll('.card')];
+      const dots = [...section.querySelectorAll('.card-indicator button')];
+      const start = win.scrollY;
+      const focused = () => cards.findIndex(card => card.hasAttribute('data-focused'));
+      assert(focused() === 0 && cards[0].querySelector('a').tabIndex === 0, 'First project must be ready at section entry');
+      assert(dots.every(dot => dot.offsetWidth >= 44 && dot.offsetHeight >= 44), 'Research dot hit areas must be at least 44px');
+      dots[1].click();
+      await settle();
+      assert(focused() === 1 && Math.abs(win.scrollY - start - height * 0.6) < 3, 'Second dot must advance one project interval');
+      row.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+      await settle();
+      assert(focused() === 2 && doc.activeElement === row, 'Arrow key must select the next project');
+      win.scrollBy(0, 30);
+      const partial = win.scrollY;
+      await new Promise(resolve => setTimeout(resolve, 220));
+      assert(Math.abs(win.scrollY - partial) < 2, 'A small native scroll must retain its progress');
+      const wheel = new win.WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true });
+      row.dispatchEvent(wheel);
+      await new Promise(resolve => setTimeout(resolve, 800));
+      assert(wheel.defaultPrevented && focused() === 3, 'A coarse wheel tick must settle on the next project');
+      row.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }));
+      await settle();
+      assert(focused() === 0 && Math.abs(win.scrollY - start) < 2, 'Home must return to the first project');
+    }, { design: false, 'featured-themes': false }, { width, height, reducedMotion: false });
+  }
+
   const narrowSizes = [[320, 568], [390, 844], [602, 768], [705, 768], [844, 390], [900, 1200]];
   for (const [width, height] of narrowSizes) {
     await check(`Responsive opening and News at ${width} × ${height}`, 'index.html', [], async (doc, win) => {

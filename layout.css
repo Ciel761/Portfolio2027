@@ -320,6 +320,29 @@ html.block-layout.overlay-always-clear .layout-block { filter: none; }
   opacity: var(--dot-opacity, 0.25);
   transform: scale(var(--dot-scale, 1));
 }
+/* Keep the visual dots small while giving each its own touch target. */
+.layout-block[aria-labelledby="research"] .card-indicator { gap: 0; }
+.layout-block[aria-labelledby="research"] .card-indicator[hidden] { display: none; }
+.block-layout .layout-block[aria-labelledby="research"] .card-indicator button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #fff;
+  background: transparent;
+  opacity: 1;
+  transform: none;
+  cursor: pointer;
+}
+.layout-block[aria-labelledby="research"] .card-indicator button::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: var(--dot-opacity, 0.25);
+  transform: scale(var(--dot-scale, 1));
+}
 .card-track {
   display: flex;
   align-items: stretch;
