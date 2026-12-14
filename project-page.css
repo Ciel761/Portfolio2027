@@ -237,6 +237,26 @@ html .project-continuous-layout .project-page-stage {
   color: #fff;
 }
 
+@media screen {
+  .project-continuous-layout [data-project-overview-entrance] {
+    min-block-size: 100vh;
+    min-block-size: 100svh;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-project-overview-entrance] + .project-overview-section .project-overview-grid:not(:focus-within) {
+    --project-overview-entry-distance: 24px;
+    transform: translateY(calc(var(--project-overview-entry-distance) * (1 - var(--project-overview-entry-progress, 1))));
+  }
+}
+
+@media screen and (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  [data-project-overview-entrance] + .project-overview-section .project-overview-grid:not(:focus-within) {
+    --project-overview-entry-distance: 12px;
+  }
+}
+
 .project-continuous-layout .project-cinematic-track {
   position: relative;
   background: #000;

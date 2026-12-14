@@ -5,6 +5,9 @@
   const page = document.querySelector('[data-project-page]');
   const stage = page?.querySelector('.project-page-stage');
   const openingBlock = page?.querySelector('[data-project-opening]');
+  const overviewBlock = openingBlock?.hasAttribute('data-project-overview-entrance')
+    ? page.querySelector('#project-overview') : null;
+  const overviewGrid = overviewBlock?.querySelector('.project-overview-grid');
   const regularBlocks = [...(page?.querySelectorAll('.project-regular-block') || [])];
   const blocks = openingBlock ? [openingBlock, ...regularBlocks] : [];
   const introBlock = page?.querySelector('[data-project-intro]');
@@ -209,6 +212,11 @@
   function render() {
     frame = 0;
     const bounds = blocks.map(block => (block === introBlock ? introTrack : block).getBoundingClientRect());
+    if (overviewGrid) {
+      const overviewTop = bounds[blocks.indexOf(overviewBlock)].top + overviewGrid.offsetTop;
+      const progress = smoothstep((viewport - overviewTop) / Math.max(1, viewport * 0.25));
+      overviewGrid.style.setProperty('--project-overview-entry-progress', progress);
+    }
     const readingLine = Math.min(viewport * 0.22, 160);
     let activeIndex = 0;
     bounds.forEach((rect, index) => { if (rect.top <= readingLine) activeIndex = index; });
@@ -265,7 +273,7 @@
 
   function navigateTo(part, behavior = 'smooth') {
     const block = blocks.find(item => item.dataset.projectPart === part) || openingBlock;
-    if (behavior === 'auto' || reduced.matches) {
+    if (behavior === 'auto' || block === overviewBlock || reduced.matches) {
       cancelNavigation();
       scrollTo({ top: navigationTarget(block), behavior: 'auto' });
       render();
@@ -294,8 +302,13 @@
     addEventListener(type, () => cancelNavigation(), { passive: true });
   });
   addEventListener('resize', measure);
-  addEventListener('popstate', () => navigateTo(partFromHash(), 'auto'));
-  addEventListener('hashchange', () => navigateTo(partFromHash(), 'auto'));
+  function restoreNavigation() {
+    // Plain document sections on the pilot can use the browser's saved scroll position.
+    if (overviewBlock) cancelNavigation();
+    else navigateTo(partFromHash(), 'auto');
+  }
+  addEventListener('popstate', restoreNavigation);
+  addEventListener('hashchange', restoreNavigation);
   addEventListener('pageshow', measure);
   reduced.addEventListener('change', () => { cancelNavigation(); render(); });
   mobile.addEventListener('change', render);

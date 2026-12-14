@@ -7,7 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../project-page.js'), 'utf8');
 
-function harness({ cinematic = true, reduced = false, viewport = 1000, methodsHeight = 1600, hash = '', mobile = false, withWheel = false } = {}) {
+function harness({ cinematic = true, reduced = false, viewport = 1000, methodsHeight = 1600, hash = '', mobile = false, withWheel = false, overviewEntrance = false } = {}) {
   let now = 0, id = 0;
   const listeners = new Map(), frames = new Map();
   const scrolls = [], historyCalls = [];
@@ -47,8 +47,12 @@ function harness({ cinematic = true, reduced = false, viewport = 1000, methodsHe
     node.id = id; node.dataset.projectPart = part;
     return node;
   };
-  const opening = ordinary('project-opening', 'opening', 300);
+  const opening = ordinary('project-opening', 'opening', overviewEntrance ? viewport : 300);
   const overview = ordinary('project-overview', 'overview', 500);
+  const overviewGrid = element();
+  overviewGrid.offsetTop = 64;
+  if (overviewEntrance) opening.setAttribute('data-project-overview-entrance', '');
+  overview.querySelector = selector => selector === '.project-overview-grid' ? overviewGrid : null;
   const methods = ordinary('project-section-four', 'section-four', methodsHeight);
   const next = ordinary('project-section-five', 'section-five', 650, true);
   const related = ordinary('project-related-projects', 'related-projects', 400, true);
@@ -68,7 +72,8 @@ function harness({ cinematic = true, reduced = false, viewport = 1000, methodsHe
   const page = element();
   page.getBoundingClientRect = () => ({ top: -context.scrollY });
   page.querySelector = selector => ({ '.project-page-stage': stage, '[data-project-opening]': opening,
-    '[data-project-intro]': cinematic ? intro : null, '[data-project-related]': related })[selector] || null;
+    '#project-overview': overview, '[data-project-intro]': cinematic ? intro : null,
+    '[data-project-related]': related })[selector] || null;
   page.querySelectorAll = () => regular;
   context = {
     window: null, document: { documentElement: root, body, createElement: () => element(),
@@ -108,7 +113,7 @@ function harness({ cinematic = true, reduced = false, viewport = 1000, methodsHe
     fire('wheel', event); return event;
   }
   const current = () => nav.find(link => link.attrs['aria-current'])?.dataset.projectNav;
-  return { context, api: context.testing, opening, overview, methods, next, related, intro, scenes, media,
+  return { context, api: context.testing, opening, overview, overviewGrid, methods, next, related, intro, scenes, media,
     nav, scrolls, historyCalls, fire, advance, scroll, wheel, current };
 }
 
@@ -136,6 +141,31 @@ for (const viewport of [640, 1000]) {
     assert.equal(h.current(), 'section-four');
   });
 }
+
+test('the overview entrance follows scroll in both directions on opted-in pages', () => {
+  const pilot = harness({ cinematic: false, overviewEntrance: true });
+  const property = '--project-overview-entry-progress';
+  const progress = () => pilot.overviewGrid.style.values[property];
+  assert.equal(progress(), 0);
+  pilot.scroll(189);
+  assert.equal(progress(), 0.5);
+  pilot.scroll(314);
+  assert.equal(progress(), 1);
+  pilot.scroll(189);
+  assert.equal(progress(), 0.5);
+  assert.equal(harness({ cinematic: false }).overviewGrid.style.values[property], undefined);
+});
+
+test('the pilot opens the overview immediately and lets history restore scroll', () => {
+  const pilot = harness({ cinematic: false, overviewEntrance: true });
+  pilot.api.navigateTo('overview');
+  assert.equal(pilot.context.scrollY, 1000);
+  assert.equal(pilot.current(), 'overview');
+  pilot.scroll(180);
+  pilot.fire('popstate');
+  pilot.fire('hashchange');
+  assert.equal(pilot.context.scrollY, 180);
+});
 
 test('a short final section becomes current at the real document end', () => {
   const h = harness({ cinematic: false }); h.api.navigateTo('related-projects', 'auto');

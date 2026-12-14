@@ -11,9 +11,9 @@ All five research pages and four design pages share the opening and overview str
 | Case study | Let each section grow with its text and media. *Metaverse-based Workspace for Research* and *Synthesis Infrastructure Foundation* go directly from the overview to related projects. *Beyond Paper and Text* has a separate cinematic sequence after its overview. |
 | Related projects | End with links to other projects. Keep the carousel’s controls local to this section. |
 
-## Proposed overview entrance
+## Overview entrance pilot
 
-Today the overview follows the title at its natural height, so both can appear on arrival. The proposed entrance gives the title the first screen. The reader’s first downward scroll brings the overview up from the bottom edge at their own pace.
+*Sense and Sense-ability* is the pilot for the overview entrance. On this page, the reader’s first downward scroll brings the overview up from below the opening. The other project pages can still show the title and overview together on arrival.
 
 | Reader action | Expected result |
 | --- | --- |
@@ -22,12 +22,13 @@ Today the overview follows the title at its natural height, so both can appear o
 | Follow an Overview link, load `#project-overview`, or return via browser history | Show the requested section or restored reading position immediately. Keyboard focus on a publication link brings the link fully into view. |
 | Use reduced motion | Document scrolling alone reveals the overview. All text and links are readable as soon as they enter the viewport. |
 
-### Implementation plan
+### Implementation and rollout
 
 1. In `project-page.css`, size the outer `[data-project-opening]` to at least the initial viewport height, including its padding. Use a viewport-height fallback and account for mobile browser chrome. Keep the title’s current alignment and let the opening grow at large text sizes.
-2. Keep `#project-overview` in document flow as the scroll and navigation target. For a subtle lift, translate only its inner `.project-overview-grid` from 24 px below its resting position on desktop, or 12 px on mobile, to zero over the first quarter viewport of entry. Measure progress from the outer section. Use the existing scroll render and resize measurement in `project-page.js`. Native scrolling supplies the rest of the movement.
+2. Keep `#project-overview` in document flow as the scroll and navigation target. Translate only its inner `.project-overview-grid` from 24 px below its resting position on desktop, or 12 px on mobile, to zero as the grid enters the bottom quarter of the viewport. Compute its resting position from the section and the grid’s layout offset in the existing scroll renderer. Native scrolling supplies the rest of the movement.
 3. Use the resting position for direct navigation, keyboard focus within the overview and reduced motion. Keep the content fully opaque throughout. The base markup and styles should expose ordinary sections and links even if scripting is unavailable. Several current sections start with `inert` and `aria-hidden` until startup, so address those defaults when implementing the entrance.
 4. Limit the effect to the opening and overview. Preserve downstream section anchors and the immersive project’s cinematic track. In print, let the opening size to its contents and place the overview directly after it.
+5. Review the pilot before enabling `data-project-overview-entrance` on additional pages. When enabling a page, give its ordinary sections the same continuous layout and accessible markup at load.
 
 ### Acceptance checks
 
