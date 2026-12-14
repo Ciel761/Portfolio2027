@@ -26,7 +26,7 @@
     try { destination = new URL(link.getAttribute('href'), document.baseURI); } catch { return; }
     if (!hidden.has(pageKey(destination))) return;
     const entry = link.closest('.theme-project-item, .related-card-item, .card-item');
-    if (entry) entry.remove();
+    if (entry && !link.hasAttribute('data-optional-project-link')) entry.remove();
     else link.replaceWith(document.createTextNode(link.textContent));
   });
 

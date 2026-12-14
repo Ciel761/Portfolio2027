@@ -241,6 +241,11 @@
     assert(intro.dataset.projectHold === '900', 'Original cinematic hold changed');
   });
 
+  await check('CSCW poster stays in News when its project is hidden', 'index.html', ['synthesis-infrastructure-foundation'], doc => {
+    const posters = [...doc.querySelectorAll('.news-waterfall h3')].filter(h => h.textContent === 'Poster presentation at CSCW 2023');
+    assert(posters.length === 1 && !posters[0].querySelector('a'), 'Show the poster once as plain text');
+  });
+
   await check('An empty featured theme disappears', 'index.html', ['future-work', 'metaverse-workspace'], doc => {
     assert(count(doc, '[data-theme-group]') === 2, 'Empty Remote Working group remains');
     assert(count(doc, '.featured-theme-indicator button') === 2, 'Theme indicator count');

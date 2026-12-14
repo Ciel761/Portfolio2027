@@ -594,3 +594,5 @@ At 1084 × 768 the grid occupies two columns beside the fixed navigation. When i
 Across all News layouts, the first card in every column starts on the same horizontal line. Subsequent cards sit one gutter below the preceding card in their column, so differences in content height produce the waterfall.
 
 News cards show the image, headline, date, then location or organization in reading order. Headlines use the authored capitalization and scale from 16 to 18px at the default text size. Secondary details use regular-weight gray text, with a small outline pin for locations or a building for organizations.
+
+The October 2026 dissertation proposal defense in College Park and October 2023 CSCW poster presentation in Minneapolis appear in News. The poster’s project link is optional: when the project is hidden, the poster remains visible with a plain-text headline.
