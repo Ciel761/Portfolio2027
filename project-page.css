@@ -261,7 +261,7 @@
 }
 
 .project-natural-layout .project-overlay-nav {
-  gap: clamp(0.45rem, 1.5vh, 0.95rem);
+  gap: clamp(0.625rem, 2.4vh, 1.25rem);
 }
 
 .project-natural-layout .project-overlay-nav a {
