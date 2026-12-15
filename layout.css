@@ -102,6 +102,8 @@ html.block-layout.overlay-always-clear .layout-block { filter: none; }
 .home-bio {
   width: 40vw;
   max-width: 1080px;
+  font-size: clamp(0.875rem, 1.45vw, 1.0625rem);
+  line-height: 1.5;
 }
 
 .block-layout .layout-block[data-home-entrance] > h1 {
@@ -215,6 +217,12 @@ html.block-layout.overlay-always-clear .layout-block { filter: none; }
 .about-carousel-cards .card .experience-detail {
   font-size: clamp(0.75rem, 1.4vh, 1rem);
   color: #bdbdbd;
+}
+.about-carousel-cards .card .experience-responsibilities {
+  text-transform: none;
+}
+.about-carousel-cards .card:has(.experience-responsibilities) {
+  padding: clamp(0.875rem, 2.5vw, 2rem);
 }
 .about-carousel-cards .card .experience-institution {
   font-weight: 600;
@@ -532,10 +540,10 @@ html.block-layout.overlay-always-clear .layout-block { filter: none; }
   #home > h1 { line-height: 1.04; }
   #home > p, .home-bio {
     max-width: 56ch;
-    font-size: clamp(1rem, 2.5vw, 1.25rem);
     font-weight: 400;
     line-height: 1.5;
   }
+  #home > p { font-size: clamp(1rem, 2.5vw, 1.25rem); }
   .home-intro-line { display: block; }
   .home-biography > summary {
     display: list-item;
