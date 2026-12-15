@@ -9,6 +9,7 @@
     ? page.querySelector('#project-overview') : null;
   const overviewGrid = overviewBlock?.querySelector('.project-overview-grid');
   const openingStage = overviewBlock && openingBlock.querySelector('.project-opening-stage');
+  const openingTitle = openingStage?.querySelector('#project-title');
   const regularBlocks = [...(page?.querySelectorAll('.project-regular-block') || [])];
   const blocks = openingBlock ? [openingBlock, ...regularBlocks] : [];
   const introBlock = page?.querySelector('[data-project-intro]');
@@ -215,14 +216,23 @@
 
 
   function renderOpeningTitle(openingBounds) {
-    if (!openingStage) return;
-    const progress = smoothstep(-openingBounds.top / Math.max(1, viewport * 0.65));
+    if (!openingTitle) return;
+    const travel = -openingBounds.top;
+    const progress = smoothstep(travel / Math.max(1, viewport * 0.65));
+    const subtitleOpacity = smoothstep(travel / Math.max(1, viewport * 0.24));
     const scale = 1 - 0.32 * progress;
+    const titleHeight = openingTitle.offsetHeight;
+    const stageHeight = openingStage.offsetHeight;
+    const compaction = titleHeight * (1 - scale);
+    // The hidden subtitle leaves room for its eventual wrapping without lifting the initial title.
+    const initialOffset = (stageHeight - titleHeight) * (1 - subtitleOpacity);
     const naturalTop = openingBounds.top + openingStage.offsetTop;
     // Keep the compact title near the top until the bottom of its section pushes it away.
-    const dockedTop = Math.min(openingTitleInset, openingBounds.bottom - openingStage.offsetHeight * scale);
-    openingStage.style.setProperty('--project-title-lift', `${Math.max(0, dockedTop - naturalTop)}px`);
+    const dockedTop = Math.min(openingTitleInset, openingBounds.bottom - stageHeight + compaction);
+    openingStage.style.setProperty('--project-title-lift', `${Math.max(initialOffset, dockedTop - naturalTop)}px`);
     openingStage.style.setProperty('--project-title-scale', scale);
+    openingStage.style.setProperty('--project-title-compaction', `${compaction}px`);
+    openingStage.style.setProperty('--project-subtitle-opacity', subtitleOpacity);
   }
 
   function render() {

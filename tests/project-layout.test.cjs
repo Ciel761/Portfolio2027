@@ -49,8 +49,10 @@ function harness({ cinematic = true, reduced = false, viewport = 1000, methodsHe
   };
   const opening = ordinary('project-opening', 'opening', overviewEntrance ? viewport : 300);
   const openingStage = element({}, 300);
+  const openingTitle = element({}, 220);
   openingStage.offsetTop = viewport - 360;
   opening.querySelector = selector => selector === '.project-opening-stage' ? openingStage : null;
+  openingStage.querySelector = selector => selector === '#project-title' ? openingTitle : null;
   const overview = ordinary('project-overview', 'overview', 500);
   const overviewGrid = element();
   overviewGrid.offsetTop = 64;
@@ -170,25 +172,31 @@ test('the pilot opens the overview immediately and lets history restore scroll',
   assert.equal(pilot.context.scrollY, 180);
 });
 
-test('the pilot title shrinks toward the top and releases as the overview takes over', () => {
+test('the pilot title shrinks and reveals the subtitle as the overview enters', () => {
   const pilot = harness({ cinematic: false, overviewEntrance: true });
   const styles = pilot.openingStage.style.values;
   const scale = () => styles['--project-title-scale'];
+  const opacity = () => styles['--project-subtitle-opacity'];
   const titleTop = () => 640 - pilot.context.scrollY + parseFloat(styles['--project-title-lift']);
-  assert.equal(titleTop(), 640);
+  assert.equal(titleTop(), 720);
   assert.equal(scale(), 1);
+  assert.equal(opacity(), 0);
+  pilot.scroll(120);
+  assert.equal(opacity(), 0.5);
   pilot.scroll(325);
   assert.equal(scale(), 0.84);
+  assert.equal(opacity(), 1);
   assert.equal(titleTop(), 315);
   pilot.scroll(700);
   assert(Math.abs(scale() - 0.68) < 0.001);
   assert.equal(titleTop(), 48);
   pilot.scroll(900);
   assert(titleTop() < 0);
-  assert(titleTop() + 300 * scale() <= 100);
+  assert(Math.abs(titleTop() + 220 * scale() + 80 - 100) < 0.001);
   pilot.scroll(0);
-  assert.equal(titleTop(), 640);
+  assert.equal(titleTop(), 720);
   assert.equal(scale(), 1);
+  assert.equal(opacity(), 0);
 });
 
 test('a short final section becomes current at the real document end', () => {

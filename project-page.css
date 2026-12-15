@@ -250,6 +250,13 @@ html .project-continuous-layout .project-page-stage {
     margin-block-end: 0;
   }
 
+  [data-project-overview-entrance] .project-subtitle {
+    max-inline-size: 42ch;
+    margin-block: 0.5rem 0;
+    font-size: clamp(1rem, 1.6vw, 1.25rem);
+    line-height: 1.35;
+  }
+
   .project-overview-entrance-credits {
     color: #555;
   }
@@ -269,8 +276,17 @@ html .project-continuous-layout .project-page-stage {
 
 @media screen and (prefers-reduced-motion: no-preference) {
   [data-project-overview-entrance] .project-opening-stage {
+    transform: translateY(var(--project-title-lift, 0px));
+  }
+
+  [data-project-overview-entrance] .project-title-section > h1 {
     transform-origin: top left;
-    transform: translateY(var(--project-title-lift, 0px)) scale(var(--project-title-scale, 1));
+    transform: scale(var(--project-title-scale, 1));
+  }
+
+  [data-project-overview-entrance] .project-subtitle {
+    opacity: var(--project-subtitle-opacity, 1);
+    transform: translateY(calc(-1 * var(--project-title-compaction, 0px)));
   }
 
   [data-project-overview-entrance] + .project-overview-section .project-overview-grid:not(:focus-within) {
