@@ -291,8 +291,6 @@
 
     navLinks.forEach(link => {
       const current = link.dataset.projectNav === activeBlock.dataset.projectPart;
-      link.style.setProperty('--nav-growth', current ? '0.5rem' : '0rem');
-      link.style.setProperty('--nav-weight', current ? 700 : 400);
       link.toggleAttribute('aria-current', current);
       if (current) link.setAttribute('aria-current', 'location');
     });
