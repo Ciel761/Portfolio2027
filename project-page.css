@@ -243,7 +243,7 @@
   color: #000;
   background: #fff;
   filter: none;
-  transform: none;
+  transform: var(--jelly-transform, translate3d(0, 0, 0));
 }
 .project-natural-layout .related-card-year {
   position: static;
@@ -473,6 +473,9 @@ html.overlay-always-clear .project-continuous-layout :is([data-project-content-h
   }
   .project-natural-layout .project-page-stage { overflow: visible; }
   .project-natural-layout .related-card-item { width: auto; }
-  .project-natural-layout .related-card { min-height: 0; }
+  .project-natural-layout .related-card {
+    min-height: 0;
+    transform: none;
+  }
   .project-natural-layout .related-card-track { padding: 0; }
 }
