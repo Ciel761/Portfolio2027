@@ -13,7 +13,7 @@ All five research pages and four design pages share the opening and overview str
 
 Case-study content grids and their contents use zero margins, including paragraphs, lists, captions, and media. Narrative text columns also use zero padding. Cards and media have square corners by default. Grid gaps and section padding provide spacing. Set `--project-content-card-margin` or `--project-content-card-radius` on an individual card when the design calls for an exception. Overview cards retain their rounded corners.
 
-Project navigation uses compact type that responds to both viewport width and height. The current link uses bold weight at the same size as the other links. Inactive links use a light blur, and the navigation clears when hovered or focused. On narrow screens, ordinary project sections use a horizontally scrolling bottom bar.
+The homepage and project sidebars share compact type that responds to viewport width and height. The current link uses bold weight at the same size as the other links. Inactive links use a light blur, and the navigation clears when hovered or focused. On narrow screens, ordinary project sections use a horizontally scrolling bottom bar.
 
 ## Overview cards
 

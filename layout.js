@@ -384,16 +384,6 @@
       let target;
       try { target = document.querySelector(link.hash); } catch { target = null; }
       const linkBlock = target?.closest('.layout-block');
-      const linkIndex = blocks.indexOf(linkBlock);
-      const emphasis = reduced.matches
-        ? Number(linkBlock === activeBlock)
-        : linkIndex === index
-          ? 1 - progress
-          : linkIndex === index + 1
-            ? progress
-            : 0;
-      link.style.setProperty('--nav-growth', `${emphasis * 0.5}rem`);
-      link.style.setProperty('--nav-weight', Math.round(400 + emphasis * 300));
       link.toggleAttribute('aria-current', linkBlock === activeBlock);
       if (link.hasAttribute('aria-current')) link.setAttribute('aria-current', 'location');
     });
