@@ -171,6 +171,11 @@
   scrollbar-gutter: auto;
 }
 
+.project-natural-layout [data-project-content-height] :is(.project-content-grid, .dissertation-content),
+.project-natural-layout [data-project-content-height] :is(.project-content-grid, .dissertation-content) :where(*) {
+  margin: 0;
+}
+
 .project-natural-layout [data-project-content-height] :is(
   .project-content-grid-cell,
   .dissertation-content,
@@ -183,7 +188,6 @@
 
 .project-natural-layout [data-project-content-height]
   :is(.project-content-grid-cell, .dissertation-figure) :is(figure, img, picture, video) {
-  margin: 0;
   border-radius: var(--project-content-card-radius, 0);
 }
 

@@ -11,7 +11,7 @@ All five research pages and four design pages share the opening and overview str
 | Case study | Let each section grow with its text and media. *Metaverse-based Workspace for Research* and *Synthesis Infrastructure Foundation* go directly from the overview to related projects. *Beyond Paper and Text* has a separate cinematic sequence after its overview. |
 | Related projects | End with links to other projects. Keep the carousel’s controls local to this section. |
 
-Case-study text cards, figures, and media use zero outer margin and square corners by default. Grid gaps and section padding provide spacing. Set `--project-content-card-margin` or `--project-content-card-radius` on an individual card when the design calls for an exception. Overview cards retain their rounded corners.
+Case-study content grids and their contents use zero margins, including paragraphs, lists, captions, and media. Cards and media have square corners by default. Grid gaps and padding provide spacing. Set `--project-content-card-margin` or `--project-content-card-radius` on an individual card when the design calls for an exception. Overview cards retain their rounded corners.
 
 Project navigation uses compact type that responds to both viewport width and height. The current link uses bold weight at the same size as the other links. Inactive links use a light blur, and the navigation clears when hovered or focused. On narrow screens, ordinary project sections use a horizontally scrolling bottom bar.
 
