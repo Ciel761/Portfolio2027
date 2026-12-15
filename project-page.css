@@ -275,6 +275,10 @@
   font-weight: 700;
 }
 
+html.focus-on-content .project-natural-layout .project-overlay-nav a:not([aria-current]) {
+  opacity: 0.2;
+}
+
 .project-natural-layout .site-overlay :is(.overlay-header p, .overlay-footer p, .project-overlay-home) {
   font-size: var(--overlay-text-size);
 }
