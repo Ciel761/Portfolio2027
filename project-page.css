@@ -59,9 +59,21 @@
 }
 .project-natural-layout .project-overview-grid > :only-child { grid-column: 1 / -1; }
 
+.project-natural-layout .project-overview-grid[data-project-overview-cards] {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+}
+
 .project-natural-layout .project-overview-grid[data-project-overview-cards] > * {
+  grid-column: auto;
   padding: clamp(0.875rem, 1.8vw, 1.5rem);
   background-color: #f2f2f2;
+}
+
+@media (min-width: 768px) {
+  .project-natural-layout .project-overview-grid[data-project-overview-cards] {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
 }
 
 .project-publication-link-with-icon {

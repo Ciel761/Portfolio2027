@@ -11,17 +11,18 @@ All five research pages and four design pages share the opening and overview str
 | Case study | Let each section grow with its text and media. *Metaverse-based Workspace for Research* and *Synthesis Infrastructure Foundation* go directly from the overview to related projects. *Beyond Paper and Text* has a separate cinematic sequence after its overview. |
 | Related projects | End with links to other projects. Keep the carousel’s controls local to this section. |
 
-## Proposed overview cards
+## Overview card pilot
 
-*Sense and Sense-ability* previews the card treatment with light gray backgrounds, rounded corners, and padding that grows from 14 px to 24 px at the default text size. The card arrangement below is proposed.
+*Sense and Sense-ability* uses light gray cards with rounded corners and padding that grows from 14 px to 24 px at the default text size.
 
 | Card | Content |
 | --- | --- |
-| Project summary | Keep the venue, format, and authors above the research summary and “My role.” Give this card the most reading space. |
+| Project summary | Show the venue, format, and authors above the research summary. |
+| Publication | Show “Read the publication” beside a paper icon. |
+| My role | Give the author’s individual contributions their own card. |
 | Research at a glance | Group the three counts with their labels so readers can scan the scope of the work. |
-| Publication | Make the card a link with a paper icon and the label “Read the publication.” Give the link a visible keyboard focus state. |
 
-On wider screens, place the summary at left and stack the counts and publication at right, with both columns aligned at the top. On narrow screens, stack the three cards in reading order. Let each card grow with its text. Keep the cards inside the existing overview grid so they enter together during scroll and retain the same Overview anchor. Keep the layout usable for projects with only a summary or with different supporting details.
+On wider screens, place the summary and publication in the first row, then My role and the research counts in the second row. Give the text cards the wider column. On narrow screens, stack the four cards in reading order. The grid grows with its text, enters together during scroll, and retains the same Overview anchor.
 
 ## Overview entrance pilot
 
