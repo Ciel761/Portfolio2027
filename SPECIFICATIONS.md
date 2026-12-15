@@ -23,7 +23,7 @@ In `projects.config.js`, Synthesis Infrastructure Foundation, Metaverse-Based Wo
 
 Each column starts on the same baseline, with gaps of 0.95–1.5rem between cards. Card height follows the text. Use one column below 36rem, two in the intermediate layout, and three when the desktop content area reaches 52.5rem. The desktop heading rises into place as the grid enters, and the full grid scrolls through to Experience. Reduced motion opens News with the heading settled. Keep source order for keyboard navigation.
 
-The fourteen entries include conference presentations and workshops, a dissertation proposal defense, invited talks, academic service, and fellowships. Write one concise description when the project, event, or supplied biography supports it. Use the dates shown below for the entries that received recent corrections or additions.
+The sixteen entries include conference presentations and workshops, a dissertation proposal defense, invited talks, academic service, and fellowships. Write one concise description when the project, event, or supplied biography supports it. Use the dates shown below for the entries that received recent corrections or additions.
 
 | Entry | Date | Detail |
 | --- | --- | --- |
@@ -32,12 +32,16 @@ The fourteen entries include conference presentations and workshops, a dissertat
 | Sensing Design for Research | November 2026 | Guest lecture for INST798/808 at the University of Maryland. |
 | Dissertation proposal defense | October 2026 | College Park. Presented the proposal for *Beyond Paper and Text*. |
 | Prototyping with AI | October 2026 | Guest lecture for INST362 at the University of Maryland. |
+| Dean’s Fellowship | June 2026 | College of Information, University of Maryland. Listed separately from the August 2022–May 2024 fellowship. |
 | C&C pictorial presentation | June 2025 | Online. Presented *Sense and Sense-ability*. |
 | Figma Tutorial for User Interface Prototyping | October 2024 | Guest lecture for INST362 at the University of Maryland. |
 | Sensemaking workshop, CHI | May 12, 2024 | Honolulu. Discussed how people work with complex information and how AI and XR could support sensemaking. |
 | Speaker Series Coordinator | May 2024–May 2026 | Recruited scholars, hosted talks, and moderated Q&A for the Organizational Teams & Technology Research Society at the University of Maryland. |
+| Conference Reviewer | 2024–2025 | Reviewed for the CSCW 2025 October cycle and CHI 2024 Late-Breaking Work. |
 
 ### Experience content
+
+Keep roles and degrees consistent with the CV linked from Contact, `assets/general/CV_SiyiZhu_202612.pdf`. Both courses use the title “Leading Teaching Assistant.” The University of Cincinnati role is “User Experience Designer,” and the bachelor’s field is Mechanical Engineering.
 
 | Course | Dates | Responsibilities |
 | --- | --- | --- |
