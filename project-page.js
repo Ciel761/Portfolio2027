@@ -8,6 +8,7 @@
   const overviewBlock = openingBlock?.hasAttribute('data-project-overview-entrance')
     ? page.querySelector('#project-overview') : null;
   const overviewGrid = overviewBlock?.querySelector('.project-overview-grid');
+  const openingStage = overviewBlock && openingBlock.querySelector('.project-opening-stage');
   const regularBlocks = [...(page?.querySelectorAll('.project-regular-block') || [])];
   const blocks = openingBlock ? [openingBlock, ...regularBlocks] : [];
   const introBlock = page?.querySelector('[data-project-intro]');
@@ -53,6 +54,7 @@
   let cinematicHold = 0;
   let pinnedProgress = null;
   let measuredIntroTop = null;
+  let openingTitleInset = 0;
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const wheelScroll = window.createWheelScroll?.({
     // Reading sections use native input. Retain the previous wheel glide only
@@ -100,6 +102,9 @@
     if (resized) cancelNavigation();
     viewport = nextViewport;
     measuredWidth = innerWidth;
+    if (openingStage) {
+      openingTitleInset = parseFloat(getComputedStyle(openingBlock).paddingBlockStart) || 0;
+    }
     if (introTrack) {
       const configuredHold = parseFloat(introBlock.dataset.projectHold);
       cinematicHold = (Number.isFinite(configuredHold) ? Math.max(0, configuredHold) : 900) * viewport / 100;
@@ -209,12 +214,24 @@
   }
 
 
+  function renderOpeningTitle(openingBounds) {
+    if (!openingStage) return;
+    const progress = smoothstep(-openingBounds.top / Math.max(1, viewport * 0.65));
+    const scale = 1 - 0.32 * progress;
+    const naturalTop = openingBounds.top + openingStage.offsetTop;
+    // Keep the compact title near the top until the bottom of its section pushes it away.
+    const dockedTop = Math.min(openingTitleInset, openingBounds.bottom - openingStage.offsetHeight * scale);
+    openingStage.style.setProperty('--project-title-lift', `${Math.max(0, dockedTop - naturalTop)}px`);
+    openingStage.style.setProperty('--project-title-scale', scale);
+  }
+
   function render() {
     frame = 0;
     const bounds = blocks.map(block => (block === introBlock ? introTrack : block).getBoundingClientRect());
     if (overviewGrid) {
       const overviewTop = bounds[blocks.indexOf(overviewBlock)].top + overviewGrid.offsetTop;
       const progress = smoothstep((viewport - overviewTop) / Math.max(1, viewport * 0.25));
+      renderOpeningTitle(bounds[0]);
       overviewGrid.style.setProperty('--project-overview-entry-progress', progress);
     }
     const readingLine = Math.min(viewport * 0.22, 160);

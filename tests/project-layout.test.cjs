@@ -48,6 +48,9 @@ function harness({ cinematic = true, reduced = false, viewport = 1000, methodsHe
     return node;
   };
   const opening = ordinary('project-opening', 'opening', overviewEntrance ? viewport : 300);
+  const openingStage = element({}, 300);
+  openingStage.offsetTop = viewport - 360;
+  opening.querySelector = selector => selector === '.project-opening-stage' ? openingStage : null;
   const overview = ordinary('project-overview', 'overview', 500);
   const overviewGrid = element();
   overviewGrid.offsetTop = 64;
@@ -83,7 +86,7 @@ function harness({ cinematic = true, reduced = false, viewport = 1000, methodsHe
     history: { replaceState(...args) { historyCalls.push(args); }, pushState(...args) { historyCalls.push(args); } },
     matchMedia: query => ({ matches: query.includes('max-width') ? mobile : reduced, addEventListener() {} }),
     innerHeight: viewport, innerWidth: 1200, scrollY: 0, Element: class {}, performance: { now: () => now },
-    getComputedStyle: () => ({ lineHeight: '20px', getPropertyValue: () => '' }),
+    getComputedStyle: () => ({ lineHeight: '20px', paddingBlockStart: '48px', getPropertyValue: () => '' }),
     addEventListener(type, fn) { if (!listeners.has(type)) listeners.set(type, []); listeners.get(type).push(fn); },
     requestAnimationFrame(fn) { frames.set(++id, fn); return id; }, cancelAnimationFrame(id) { frames.delete(id); },
     ResizeObserver: class { observe() {} }
@@ -113,7 +116,7 @@ function harness({ cinematic = true, reduced = false, viewport = 1000, methodsHe
     fire('wheel', event); return event;
   }
   const current = () => nav.find(link => link.attrs['aria-current'])?.dataset.projectNav;
-  return { context, api: context.testing, opening, overview, overviewGrid, methods, next, related, intro, scenes, media,
+  return { context, api: context.testing, opening, openingStage, overview, overviewGrid, methods, next, related, intro, scenes, media,
     nav, scrolls, historyCalls, fire, advance, scroll, wheel, current };
 }
 
@@ -165,6 +168,27 @@ test('the pilot opens the overview immediately and lets history restore scroll',
   pilot.fire('popstate');
   pilot.fire('hashchange');
   assert.equal(pilot.context.scrollY, 180);
+});
+
+test('the pilot title shrinks toward the top and releases as the overview takes over', () => {
+  const pilot = harness({ cinematic: false, overviewEntrance: true });
+  const styles = pilot.openingStage.style.values;
+  const scale = () => styles['--project-title-scale'];
+  const titleTop = () => 640 - pilot.context.scrollY + parseFloat(styles['--project-title-lift']);
+  assert.equal(titleTop(), 640);
+  assert.equal(scale(), 1);
+  pilot.scroll(325);
+  assert.equal(scale(), 0.84);
+  assert.equal(titleTop(), 315);
+  pilot.scroll(700);
+  assert(Math.abs(scale() - 0.68) < 0.001);
+  assert.equal(titleTop(), 48);
+  pilot.scroll(900);
+  assert(titleTop() < 0);
+  assert(titleTop() + 300 * scale() <= 100);
+  pilot.scroll(0);
+  assert.equal(titleTop(), 640);
+  assert.equal(scale(), 1);
 });
 
 test('a short final section becomes current at the real document end', () => {

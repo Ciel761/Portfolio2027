@@ -239,12 +239,40 @@ html .project-continuous-layout .project-page-stage {
 
 @media screen {
   .project-continuous-layout [data-project-overview-entrance] {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
     min-block-size: 100vh;
     min-block-size: 100svh;
+  }
+
+  .project-continuous-layout [data-project-overview-entrance] .project-title-section > h1 {
+    margin-block-end: 0;
+  }
+
+  .project-overview-entrance-credits {
+    color: #555;
+  }
+}
+
+@media screen and (max-width: 767px) {
+  .project-continuous-layout [data-project-overview-entrance][data-project-content-height] {
+    padding-block-end: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media screen and (max-height: 520px) {
+  .project-continuous-layout [data-project-overview-entrance] .project-title-section > h1 {
+    font-size: clamp(1.35rem, min(5vw, 6svh), 2rem);
   }
 }
 
 @media screen and (prefers-reduced-motion: no-preference) {
+  [data-project-overview-entrance] .project-opening-stage {
+    transform-origin: top left;
+    transform: translateY(var(--project-title-lift, 0px)) scale(var(--project-title-scale, 1));
+  }
+
   [data-project-overview-entrance] + .project-overview-section .project-overview-grid:not(:focus-within) {
     --project-overview-entry-distance: 24px;
     transform: translateY(calc(var(--project-overview-entry-distance) * (1 - var(--project-overview-entry-progress, 1))));
