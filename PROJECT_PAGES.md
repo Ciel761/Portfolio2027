@@ -29,14 +29,14 @@ On wider screens, place My role and Publication side by side beneath Overview. G
 
 | Reader action | Expected result |
 | --- | --- |
-| Open the pilot at the top | The main title sits near the bottom of the viewport. The subtitle is initially transparent. The year, credits and overview content begin below the fold. |
-| Scroll down or back up | The main title rises and shrinks. The subtitle fades in directly below it and moves with it at a steady size. The overview rises underneath, then the title and subtitle scroll away together. Reversing scroll reverses the transition. |
+| Open the pilot at the top | The main title sits near the bottom of the viewport. The subtitle and byline are initially transparent. The overview starts below the fold. |
+| Scroll down or back up | The main title rises and shrinks. The subtitle and byline fade in below it at a steady size. The overview rises underneath, then the title block scrolls away. Reversing scroll reverses the transition. |
 | Follow an Overview link, load `#project-overview`, or return via browser history | Show the requested section or restored reading position immediately. Keyboard focus on a publication link brings the link fully into view. |
 | Use reduced motion | Document scrolling alone reveals the overview. All text and links are readable as soon as they enter the viewport. |
 
 ### Implementation and rollout
 
-1. In `project-page.css`, size the outer `[data-project-opening]` to at least the initial viewport height and align the title at the bottom, above the mobile navigation. Keep the year and credits in the overview.
+1. In `project-page.css`, size the outer `[data-project-opening]` to at least the initial viewport height and align the title at the bottom, above the mobile navigation. Place the authors and project year in a small byline below the subtitle.
 2. In the existing scroll renderer, scale the main heading from 100% to 68% over the first 65% of a viewport of scrolling and fade in the subtitle over the first 24%. Move the subtitle up as the heading shrinks to maintain the gap between them. Measure the wrapped subtitle as part of the title block when releasing it at the opening section’s trailing edge.
 3. Use the resting position for direct navigation, keyboard focus within the overview and reduced motion. Keep the content fully opaque throughout. The base markup and styles should expose ordinary sections and links even if scripting is unavailable. Several current sections start with `inert` and `aria-hidden` until startup, so address those defaults when implementing the entrance.
 4. Limit the effect to the opening and overview. Preserve downstream section anchors and the immersive project’s cinematic track. In print, let the opening size to its contents and place the overview directly after it.
