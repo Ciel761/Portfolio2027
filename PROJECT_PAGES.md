@@ -13,7 +13,7 @@ All five research pages and four design pages share the opening and overview str
 
 ## Overview card pilot
 
-*Sense and Sense-ability* uses light gray cards with rounded corners and padding that grows from 14 px to 24 px at the default text size.
+*Sense and Sense-ability* uses light gray cards with rounded corners, compact bold uppercase headings, and padding that grows from 14 px to 24 px at the default text size.
 
 | Card | Content |
 | --- | --- |
