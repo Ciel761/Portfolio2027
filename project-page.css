@@ -171,8 +171,7 @@
   scrollbar-gutter: auto;
 }
 
-.dissertation-content-flush,
-.dissertation-content-flush > .dissertation-narrative {
+.dissertation-content-flush {
   padding: 0;
 }
 

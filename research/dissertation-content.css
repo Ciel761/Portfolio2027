@@ -78,7 +78,7 @@
 }
 
 .dissertation-narrative {
-  padding: clamp(1rem, 2vw, 1.75rem);
+  padding: 0;
   color: inherit;
   background: none;
   border-radius: var(--project-grid-card-radius);
