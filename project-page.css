@@ -220,10 +220,12 @@
   height: auto;
 }
 .project-natural-layout .related-card-track {
-  align-items: flex-start;
+  align-items: stretch;
   padding-block: 1.5rem 3rem;
 }
 .project-natural-layout .related-card-item {
+  display: flex;
+  flex-direction: column;
   flex-basis: var(--related-card-size);
   filter: none;
   transform: none;
@@ -231,15 +233,17 @@
 .project-natural-layout .related-card {
   position: relative;
   top: auto;
+  flex: 1 0 auto;
+  justify-content: flex-end;
   width: 100%;
   height: auto;
-  min-height: 0;
+  min-height: var(--related-card-size);
   padding: 1rem;
   overflow: visible;
-  color: inherit;
-  background: none;
+  color: #000;
+  background: #fff;
   filter: none;
-  transform: var(--jelly-transform, translate3d(0, 0, 0));
+  transform: none;
 }
 .project-natural-layout .related-card-year {
   position: static;
@@ -469,5 +473,6 @@ html.overlay-always-clear .project-continuous-layout :is([data-project-content-h
   }
   .project-natural-layout .project-page-stage { overflow: visible; }
   .project-natural-layout .related-card-item { width: auto; }
+  .project-natural-layout .related-card { min-height: 0; }
   .project-natural-layout .related-card-track { padding: 0; }
 }

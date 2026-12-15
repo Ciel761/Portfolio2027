@@ -9,7 +9,7 @@ All five research pages and four design pages share the opening and overview str
 | Opening (`#project-opening`) | Show the project title. A subtitle and byline can add context, such as the year, venue, or authors. Allow long titles and credits to wrap. |
 | Overview (`#project-overview`) | Lead with the full-width summary card. Use supporting cards for project-specific details such as methods, roles, or a publication. On the Hypertext page, “Read the publication” opens the paper in a new tab. |
 | Case study | Let each section grow with its text and media. *Metaverse-based Workspace for Research* and *Synthesis Infrastructure Foundation* go directly from the overview to related projects. *Beyond Paper and Text* has a separate cinematic sequence after its overview. |
-| Related projects | End with links to other projects. Keep the carousel’s controls local to this section. |
+| Related projects | End with equal-width, equal-height white cards with black titles aligned to the bottom. Keep the carousel’s controls local to this section. |
 
 Case-study content grids and their contents use zero margins, including paragraphs, lists, captions, and media. Narrative text columns also use zero padding. Cards and media have square corners by default. Grid gaps and section padding provide spacing. Set `--project-content-card-margin` or `--project-content-card-radius` on an individual card when the design calls for an exception. Overview cards retain their rounded corners.
 
