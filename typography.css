@@ -4,11 +4,15 @@
   --h1-font-size: 4rem;
 }
 
-h1 {
+h1,
+.project-title-section .project-subtitle {
   font-family: "Anybody", Helvetica, Arial, sans-serif;
-  font-size: var(--h1-font-size);
   font-stretch: 150%;
   font-weight: 900;
+}
+
+h1 {
+  font-size: var(--h1-font-size);
   margin-bottom: 1rem;
 }
 
