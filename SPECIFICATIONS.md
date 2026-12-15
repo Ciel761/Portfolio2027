@@ -1,11 +1,54 @@
 # Portfolio renovation specification
 
-Last updated: 2026-10-15.
-Status: Active local implementation with full-screen homepage and project-page timelines, a shared overlay, synchronized homepage card carousels, a focus-driven Featured Themes system, responsive project grids, and cinematic dark sections.
+Last updated: 2026-12-15.
+Status: Active local implementation.
 
-## Current direction — 2026-09-15
+## Current implementation
 
-The homepage and principal project pages share an active layout and interaction framework. The homepage uses full-screen sticky sections, a fixed overlay, horizontal card systems controlled by native horizontal input and page scroll, and a Featured Themes carousel whose focused theme separates into linked project cards. Homepage content blocks now reserve an entrance phase in which the section title yields the focus position directly to Card 0 while the carousel enters from outside the right edge. Project pages use a content-driven sticky block timeline, overview and content grids, project-specific overlay navigation, and cinematic dark sections. Visual refinement, the remaining two project-page conversions, and device-level responsive validation remain pending. The authoritative current implementation is recorded at the end of this document; earlier sections preserve the design history.
+Use this section and [PROJECT_PAGES.md](PROJECT_PAGES.md) for the current specification. The dated entries below record earlier designs and verification.
+
+| Area | Current behavior |
+| --- | --- |
+| Homepage | Read in the order Home, Research, News, Experience, Contact. Wide layouts use a sticky stage. At widths up to 56rem, or up to 64rem in portrait, Home, News, and Contact follow document flow and galleries use local sticky tracks. |
+| Biography | Set the full biography in `clamp(0.875rem, 1.45vw, 1.0625rem)` type with a 1.5 line height. On narrow screens, open it with “Read full bio.” |
+| Sidebar | Share the responsive text size, vertical spacing, and active state across Home and project pages. While reading, inactive links use weight 100, 20% opacity, and a light blur. The active link uses weight 700 at the same size. Hover or keyboard focus clears the fade and blur. The narrow homepage uses a fixed bottom navigation with fully visible text and an underline for the current section. |
+| Research | Show *Beyond Paper and Text*, *Sense and Sense-ability*, and *Patterns of Hypertext-Augmented Sensemaking*. Vertical scrolling, card controls, and keyboard navigation share the same scroll positions. |
+| News | Show a vertical grid of text-only cards in authored order. Each card gives the event, date, location or institution, and available factual details. Link to the project or event when a destination is available. Keep optional project headlines readable as plain text when their destination is hidden. |
+| Experience | Use the horizontal carousel with its existing scroll and keyboard controls. Give Skills a light gray background and black type. Keep the teaching responsibilities with their respective course cards. |
+| Project pages | Use the shared title, overview, case-study, and related-project styles across the five research and four design routes, including hidden pages. See [PROJECT_PAGES.md](PROJECT_PAGES.md) for layout and motion rules. |
+
+In `projects.config.js`, Synthesis Infrastructure Foundation, Metaverse-Based Workspace for Research, and all four design projects are hidden. Design and Featured Themes are also hidden from the homepage through separate section settings. Hidden project routes redirect to Home, and project links are filtered based on visibility.
+
+### News layout and content
+
+Each column starts on the same baseline, with gaps of 0.95–1.5rem between cards. Card height follows the text. Use one column below 36rem, two in the intermediate layout, and three when the desktop content area reaches 52.5rem. The desktop heading rises into place as the grid enters, and the full grid scrolls through to Experience. Reduced motion opens News with the heading settled. Keep source order for keyboard navigation.
+
+The fourteen entries include conference presentations and workshops, a dissertation proposal defense, invited talks, academic service, and fellowships. Write one concise description when the project, event, or supplied biography supports it. Use the dates shown below for the entries that received recent corrections or additions.
+
+| Entry | Date | Detail |
+| --- | --- | --- |
+| UIST demo | November 2026 | Detroit. Demonstrated the mixed reality prototype for assembling hypotheses and inspecting evidence. |
+| Haptics Beyond Vibration, UIST | November 2, 2026 | Detroit. Workshop on generative AI and multisensory feedback. |
+| Sensing Design for Research | November 2026 | Guest lecture for INST798/808 at the University of Maryland. |
+| Dissertation proposal defense | October 2026 | College Park. Presented the proposal for *Beyond Paper and Text*. |
+| Prototyping with AI | October 2026 | Guest lecture for INST362 at the University of Maryland. |
+| C&C pictorial presentation | June 2025 | Online. Presented *Sense and Sense-ability*. |
+| Figma Tutorial for User Interface Prototyping | October 2024 | Guest lecture for INST362 at the University of Maryland. |
+| Sensemaking workshop, CHI | May 12, 2024 | Honolulu. Discussed how people work with complex information and how AI and XR could support sensemaking. |
+| Speaker Series Coordinator | May 2024–May 2026 | Recruited scholars, hosted talks, and moderated Q&A for the Organizational Teams & Technology Research Society at the University of Maryland. |
+
+### Experience content
+
+| Course | Dates | Responsibilities |
+| --- | --- | --- |
+| User-Centered Design | Fall 2024–Present | Independently leads in-person discussion sections and guides students through contextual inquiry, brainstorming, prototyping, and usability testing. |
+| Decision Making in Information Science | Fall 2022 and Spring 2023 | Guided undergraduate students in Bayesian reasoning and decision-making using regression models in R and Python. |
+
+## Design and implementation history
+
+### Direction — 2026-09-15
+
+The September design used full-screen sticky homepage sections, a fixed overlay, and horizontal carousels controlled by horizontal input and page scroll. The focused Featured Themes card expanded into linked project cards. Homepage gallery titles yielded the focus position to the first card as it entered from the right. Project pages used a sticky timeline, overview and content grids, and cinematic dark sections. Two project-page conversions and device-level responsive validation were pending then.
 
 ## Purpose and confirmed requirements
 
