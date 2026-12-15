@@ -226,6 +226,11 @@ html.block-layout.overlay-always-clear .layout-block { filter: none; }
   line-height: 1.3;
   letter-spacing: 0.04em;
 }
+.about-carousel-cards .experience-skills-card {
+  color: #000;
+  background: #f2f2f2;
+}
+
 .experience-skills {
   display: grid;
   gap: 1.3vh;
@@ -237,7 +242,6 @@ html.block-layout.overlay-always-clear .layout-block { filter: none; }
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: 0.06em;
-  color: #bdbdbd;
 }
 .experience-skills dd {
   margin: 0;
