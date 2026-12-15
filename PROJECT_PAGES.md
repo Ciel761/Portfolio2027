@@ -17,11 +17,11 @@ All five research pages and four design pages share the opening and overview str
 
 | Card | Content |
 | --- | --- |
-| Publication | Show the conference name and year, followed by “Read the publication” beside a paper icon. |
+| Overview | Present the research question, contribution, and scope of the evidence in a full-width card. |
 | My role | Give the author’s individual contributions their own card. |
-| Research at a glance | Group the three counts with their labels so readers can scan the scope of the work. |
+| Publication | End with a compact card showing the conference name and year, followed by “Read the publication” beside a paper icon. |
 
-On wider screens, give the publication card the first row, then place My role and the research counts in the second row. Give My role two columns. On narrow screens, stack the cards in reading order. The cards enter together during scroll. A separate section titled “Overview” follows the cards within the existing Overview anchor.
+On wider screens, place My role and Publication side by side beneath Overview. Give My role two of the three columns. On narrow screens, stack the cards in reading order. All three cards enter together during scroll within the existing Overview anchor.
 
 ## Overview entrance pilot
 
