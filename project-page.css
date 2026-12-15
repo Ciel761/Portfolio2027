@@ -266,8 +266,13 @@
 
 .project-natural-layout .project-overlay-nav a {
   font-size: var(--overlay-text-size);
+  font-weight: 100;
   line-height: 1.3;
   overflow-wrap: anywhere;
+}
+
+.project-natural-layout .project-overlay-nav a[aria-current] {
+  font-weight: 700;
 }
 
 .project-natural-layout .site-overlay :is(.overlay-header p, .overlay-footer p, .project-overlay-home) {
