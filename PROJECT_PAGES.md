@@ -17,12 +17,12 @@ All five research pages and four design pages share the opening and overview str
 
 | Card | Content |
 | --- | --- |
-| Project summary | Show the venue, format, and authors above the research summary. |
-| Publication | Show “Read the publication” beside a paper icon. |
+| Authors | Give each author a separate card. |
+| Publication | Show the venue and format, followed by “Read the publication” beside a paper icon. |
 | My role | Give the author’s individual contributions their own card. |
 | Research at a glance | Group the three counts with their labels so readers can scan the scope of the work. |
 
-On wider screens, place the summary and publication in the first row, then My role and the research counts in the second row. Give the text cards the wider column. On narrow screens, stack the four cards in reading order. The grid grows with its text, enters together during scroll, and retains the same Overview anchor.
+On wider screens, place the author and publication cards in the first row, then My role and the research counts in the second row. Give My role two columns. On narrow screens, stack the cards in reading order. The cards enter together during scroll. A separate section titled “Overview” follows the cards within the existing Overview anchor.
 
 ## Overview entrance pilot
 
