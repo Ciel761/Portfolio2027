@@ -171,6 +171,11 @@
   scrollbar-gutter: auto;
 }
 
+.dissertation-content-flush,
+.dissertation-content-flush > .dissertation-narrative {
+  padding: 0;
+}
+
 .project-natural-layout [data-project-content-height] :is(.project-content-grid, .dissertation-content),
 .project-natural-layout [data-project-content-height] :is(.project-content-grid, .dissertation-content) :where(*) {
   margin: 0;
