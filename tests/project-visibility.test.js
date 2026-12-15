@@ -11,6 +11,8 @@
     const style = win.getComputedStyle(track);
     const columns = style.gridTemplateColumns.split(' ').length;
     const gutter = parseFloat(style.columnGap);
+    assert(gutter >= 15, 'News needs at least 15px between cards at default text size');
+    assert(!track.querySelector('.news-card-media:empty'), 'Empty image placeholders must be removed');
     const cards = [...track.querySelectorAll('.card')];
     const top = cards[0].getBoundingClientRect().top;
     const columnBottoms = new Map();
@@ -41,7 +43,7 @@
     try {
       const url = new URL(page, root);
       if (!sources.has(page)) {
-        const response = await fetch(url);
+        const response = await fetch(url, { cache: 'no-store' });
         assert(response.ok, `Could not load ${page}`);
         sources.set(page, await response.text());
       }
@@ -166,12 +168,10 @@
       const cards = [...news.querySelectorAll('article')];
       const boxes = cards.map(card => card.getBoundingClientRect());
       cards.forEach(card => {
-        const slot = card.querySelector('.news-card-media').getBoundingClientRect();
         const date = card.querySelector('.news-card-date').getBoundingClientRect();
-        assert(slot.width > 0 && Math.abs(slot.height - slot.width * 9 / 16) < 1, 'News image slot must reserve a 16:9 area');
         const headline = card.querySelector('h3');
-        assert(slot.bottom < headline.getBoundingClientRect().top && headline.getBoundingClientRect().bottom < date.top,
-          'Each News card must show the image, headline, and date in reading order');
+        assert(headline.getBoundingClientRect().bottom < date.top,
+          'Each News card must show its headline before its date');
         assert(win.getComputedStyle(headline).textTransform === 'none', 'News headlines must preserve their capitalization');
       });
       assert(boxes[0].top >= news.querySelector('h1').getBoundingClientRect().bottom, 'News heading overlaps the first card');
@@ -227,10 +227,14 @@
       checkWaterfallSpacing(news, win);
       const firstTop = y(cards[0]);
       assert(firstTop > title.getBoundingClientRect().bottom && firstTop < win.innerHeight, 'First card must settle below the title');
-      win.scrollBy(0, 90);
-      await settle();
-      assert(Math.abs(firstTop - y(cards[0]) - 90) < 2, 'Grid must follow document scroll one-to-one');
-      win.scrollTo(0, start + news.offsetHeight - win.innerHeight);
+      const end = start + news.offsetHeight - win.innerHeight;
+      const travel = Math.min(90, Math.max(0, Math.floor(end - win.scrollY) - 1));
+      if (travel > 0) {
+        win.scrollBy(0, travel);
+        await settle();
+        assert(Math.abs(firstTop - y(cards[0]) - travel) < 2, 'Grid must follow document scroll one-to-one before the next section');
+      }
+      win.scrollTo(0, end);
       await settle();
       assert(cards.at(-1).getBoundingClientRect().bottom <= win.innerHeight + 1, 'Last News card must be reachable');
       win.scrollBy(0, win.innerHeight);

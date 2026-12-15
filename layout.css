@@ -245,8 +245,6 @@ html.block-layout.overlay-always-clear .layout-block { filter: none; }
   font-weight: 400;
   line-height: 1.4;
 }
-.news-card-media { display: none; }
-
 .news-waterfall .card {
   text-transform: none;
   overflow-wrap: break-word;
@@ -599,7 +597,7 @@ html.block-layout.overlay-always-clear .layout-block { filter: none; }
   .news-waterfall .card-track {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.625rem;
+    gap: clamp(0.95rem, 2vw, 1.5rem);
     align-items: start;
     width: 100%;
     height: auto;
@@ -627,26 +625,6 @@ html.block-layout.overlay-always-clear .layout-block { filter: none; }
     transform: none;
     filter: none;
   }
-  .news-card-media {
-    display: block;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    margin-bottom: 0.4rem;
-    border-radius: clamp(0.5rem, 1.5vw, 1rem);
-    overflow: hidden;
-    background-color: #252525;
-  }
-  .news-card-media:empty {
-    background-image:
-      linear-gradient(to top right, transparent calc(50% - 0.5px), #393939 50%, transparent calc(50% + 0.5px)),
-      linear-gradient(to bottom right, transparent calc(50% - 0.5px), #393939 50%, transparent calc(50% + 0.5px));
-  }
-  .news-card-media > img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
   .news-waterfall .card a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 }
 
@@ -664,7 +642,7 @@ html.block-layout.overlay-always-clear .layout-block { filter: none; }
   .news-waterfall .card-track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@container news-grid (min-width: 50.75rem) {
+@container news-grid (min-width: 52.5rem) {
   main > .news-waterfall .card-track { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 

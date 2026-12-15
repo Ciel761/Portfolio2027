@@ -589,11 +589,11 @@ Each News waterfall card reserves a 16:9 image area above its date. The empty sl
 
 News now uses the vertical waterfall at all screen sizes. On desktop, entering News by scrolling or following its navigation link starts the heading at the existing left alignment and vertical center. It rises with the existing entrance distance and easing while the grid enters from below. The document carries the full grid through to Experience, and scrolling upward reverses the entrance. Reduced motion opens with the title settled and the first cards in view.
 
-At 1084 × 768 the grid occupies two columns beside the fixed navigation. When its desktop content area reaches 50.75rem, it fits three columns with at least 16.25rem per card and two 0.625rem gutters. The existing phone and portrait layouts retain their one- or two-column rules. Every entry keeps its date, headline, location, link when present, and 16:9 image slot.
+At 1084 × 768 the grid occupies two columns beside the fixed navigation. When its desktop content area reaches 52.5rem, it fits three columns with at least 16.5rem per card. Gutters range from 0.95rem to 1.5rem. Phone and portrait layouts use one or two columns.
 
 News cards use 0.75rem to 1rem of internal padding. Across all News layouts, the first card in every column starts on the same horizontal line. Subsequent cards sit one gutter below the preceding card in their column, so differences in content height produce the waterfall.
 
-News cards show the image, headline, date, then location or organization in reading order. Headlines use the authored capitalization and scale from 16 to 18px at the default text size. Secondary details use regular-weight gray text, with a small outline pin for locations or a building for organizations.
+News cards show the headline, date, then location or organization in reading order. Empty image placeholders were removed. Headlines use the authored capitalization and scale from 16 to 18px at the default text size. Secondary details use regular-weight gray text, with a small outline pin for locations or a building for organizations.
 
 The October 2026 dissertation proposal defense in College Park and October 2023 CSCW poster presentation in Minneapolis appear in News. The poster’s project link is optional: when the project is hidden, the poster remains visible with a plain-text headline.
 
