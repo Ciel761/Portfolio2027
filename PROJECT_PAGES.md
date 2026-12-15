@@ -13,7 +13,7 @@ All five research pages and four design pages share the opening and overview str
 
 ## Proposed overview cards
 
-Pilot the cards on *Sense and Sense-ability*. Use the project page’s monochrome palette, light borders, rounded corners, and consistent padding.
+*Sense and Sense-ability* previews the card treatment with light gray backgrounds, rounded corners, and padding that grows from 14 px to 24 px at the default text size. The card arrangement below is proposed.
 
 | Card | Content |
 | --- | --- |
