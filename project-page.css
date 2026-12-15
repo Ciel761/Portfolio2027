@@ -71,6 +71,10 @@
   background-color: #f2f2f2;
 }
 
+.project-natural-layout .project-overview-grid[data-project-overview-cards] > .project-overview-publication {
+  grid-column: 1 / -1;
+}
+
 .project-overview-copy {
   margin-block-start: var(--project-section-space);
   max-inline-size: 65ch;
