@@ -330,8 +330,8 @@
   });
   addEventListener('resize', measure);
   function restoreNavigation() {
-    // Plain document sections on the pilot can use the browser's saved scroll position.
-    if (overviewBlock) cancelNavigation();
+    // Plain document sections can use the browser's saved scroll position.
+    if (overviewBlock && !introBlock) cancelNavigation();
     else navigateTo(partFromHash(), 'auto');
   }
   addEventListener('popstate', restoreNavigation);

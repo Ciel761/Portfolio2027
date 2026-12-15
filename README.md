@@ -3,7 +3,7 @@
 A fresh, responsive redesign of Siyi Zhu’s portfolio.
 
 - [Living specification](SPECIFICATIONS.md): requirements, content inventory, decisions, delivery status, and verification.
-- [Project page specification](PROJECT_PAGES.md) covers the reading layout and the proposed overview entrance.
+- [Project page specification](PROJECT_PAGES.md) covers the reading layout, overview cards, and title entrance.
 - Local reference library: `reference/README.md`, with preserved code and the original-project location.
 - Local asset inventory: `reference/ASSETS.md`, documenting media available for selective reuse.
 

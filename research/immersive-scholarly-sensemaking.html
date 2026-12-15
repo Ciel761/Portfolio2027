@@ -16,33 +16,42 @@
   <script src="../related-carousel.js" defer></script>
   <script src="../jelly-cards.js" defer></script>
   <script src="../wheel-scroll.js?v=1" defer></script>
-  <script src="../project-page.js?v=continuous-3" defer></script>
-  <link rel="stylesheet" href="../project-page.css?v=continuous-1">
+  <script src="../project-page.js?v=shared-entrance-1" defer></script>
+  <link rel="stylesheet" href="../project-page.css?v=shared-entrance-1">
 </head>
-<body class="project-natural-layout dissertation-page">
+<body class="project-natural-layout project-continuous-layout dissertation-page">
   <main class="project-page" data-project-page>
     <div class="project-page-stage">
-      <section class="project-opening-block" id="project-opening" data-project-opening data-project-part="opening" data-project-content-height data-visible>
+      <section class="project-opening-block" id="project-opening" data-project-opening data-project-overview-entrance data-project-part="opening" data-project-content-height data-visible>
         <div class="project-opening-stage">
-<section class="project-title-section" aria-labelledby="project-title">
-          <h1 id="project-title">Beyond Paper and Text: Speculating the Future of Scholarly Sensemaking</h1>
-          <div class="project-meta-row">
-            <p class="project-year">Ongoing</p>
-            <p class="project-venue">UIST 2026 demo · Accepted in dissertation proposal</p>
-          </div>
-        </section>
+          <section class="project-title-section" aria-labelledby="project-title">
+            <h1 id="project-title">Beyond Paper and Text</h1>
+            <p class="project-subtitle">Speculating the Future of Scholarly Sensemaking</p>
+            <p class="project-byline">Ongoing · UIST 2026 demo · Accepted in dissertation proposal</p>
+          </section>
         </div>
       </section>
 
-      <section class="project-regular-block project-overview-section" id="project-overview" data-project-part="overview" data-project-content-height aria-hidden="true" inert aria-label="Project overview">
-          <div class="project-overview-grid">
-            <div class="project-overview-abstract">
-              <p>How might researchers explore scholarly ideas through more than reading alone? I developed a mixed reality prototype that represents statements as connected entities and relations. Researchers can assemble hypotheses, inspect related evidence, and encounter oscillation that makes the system’s computed assessment of evidential support perceptible. Reflective prototyping and formative sessions with four researchers shaped a set of provisional design principles for sense-able scholarly work.</p>
+      <section class="project-regular-block project-overview-section" id="project-overview" data-project-part="overview" data-project-content-height aria-label="Project overview">
+        <div class="project-overview-grid" data-project-overview-cards>
+          <section class="project-overview-abstract project-overview-copy" aria-labelledby="project-overview-title">
+            <h2 class="project-overview-card-title" id="project-overview-title">Overview</h2>
+            <p>How might researchers explore scholarly ideas through more than reading alone? I developed a mixed reality prototype that represents statements as connected entities and relations. Researchers can assemble hypotheses, inspect related evidence, and encounter oscillation that makes the system’s computed assessment of evidential support perceptible. Reflective prototyping and formative sessions with four researchers shaped a set of provisional design principles for sense-able scholarly work.</p>
+          </section>
+          <div class="project-overview-custom project-overview-custom-one">
+            <div>
+              <h2 class="project-overview-card-title">Project scope</h2>
+              <p>Dissertation project<br>Mixed reality prototype</p>
             </div>
-            <div class="project-overview-custom project-overview-custom-one"><p>Dissertation project<br>Mixed reality prototype</p></div>
-            <div class="project-overview-custom project-overview-custom-two"><p>Research through design<br>4 formative sessions<br>Field study proposed</p></div>
           </div>
-        </section>
+          <div class="project-overview-custom project-overview-custom-two">
+            <div>
+              <h2 class="project-overview-card-title">Research approach</h2>
+              <p>Research through design<br>4 formative sessions<br>Field study proposed</p>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <section class="project-regular-block project-introduction-block" id="project-section-three" data-project-part="section-three" data-project-intro data-project-dark data-project-hold="900" aria-labelledby="project-introduction-title" aria-hidden="true" inert>
         <!-- <h1 id="project-introduction-title" class="project-introduction-label">Introduction</h1> -->
@@ -126,7 +135,7 @@
         </div>
       </section>
 
-      <section class="project-regular-block dissertation-section" id="project-section-four" data-project-part="section-four" data-project-content-height aria-hidden="true" inert aria-labelledby="methods-title">
+      <section class="project-regular-block dissertation-section" id="project-section-four" data-project-part="section-four" data-project-content-height aria-labelledby="methods-title">
         <h1 id="methods-title">Research through design</h1>
         <div class="dissertation-content" role="region" aria-label="Research through design content">
           <div class="dissertation-narrative"><p>I explored the design space in two completed phases. First, I used sketches, physical prototypes, and mixed reality experiments to investigate how scholarly information could take perceptible, manipulable forms. Second, I tested evolving prototypes with four HCI researchers and used their feedback to revise the design.</p><p>The formative sessions surfaced problems of interpretation as well as interaction: how to retain a statement’s meaning when breaking it into components, how to avoid overwhelming users with evidence, and how to let researchers formulate hypotheses in their own terms. These observations informed design decisions rather than claims of comparative effectiveness.</p><p class="dissertation-role"><strong>My role</strong><br>Researcher and prototype designer: conceptual exploration, physical and immersive prototyping, formative study, and synthesis of design insights.</p><ul><li>Explore alternative representations</li><li>Build and reflect on prototypes</li><li>Test with researchers</li><li>Translate observations into design decisions</li></ul></div>
@@ -137,7 +146,7 @@
         </div>
       </section>
 
-      <section class="project-regular-block dissertation-section" id="project-section-five" data-project-part="section-five" aria-hidden="true" inert aria-labelledby="analogies-title" data-project-content-height>
+      <section class="project-regular-block dissertation-section" id="project-section-five" data-project-part="section-five" aria-labelledby="analogies-title" data-project-content-height>
         <h1 id="analogies-title">From familiar analogies to flexible structures</h1>
         <div class="dissertation-content" role="region" aria-label="From familiar analogies to flexible structures content">
           <div class="dissertation-narrative"><p>Information Garden imagined scholarly work as cultivation: source notes became roots, summaries became stems, and syntheses became fruit. Information Cake arranged a paper into layers, from its theoretical foundations to findings and discussion.</p><p>These familiar forms made relationships spatial, but also exposed constraints. Repeated garden forms could make distinct statements look alike. The cake’s layers privileged the organization of the source paper, making alternative relationships harder to explore. I shifted toward reusable units that researchers could connect and reorganize as their interpretations developed.</p></div>
@@ -151,7 +160,7 @@
         </div>
       </section>
 
-      <section class="project-regular-block dissertation-section" id="project-section-six" data-project-part="section-six" aria-hidden="true" inert aria-labelledby="senseeer-title" data-project-content-height>
+      <section class="project-regular-block dissertation-section" id="project-section-six" data-project-part="section-six" aria-labelledby="senseeer-title" data-project-content-height>
         <h1 id="senseeer-title">A reusable structure for scholarly statements</h1>
         <div class="dissertation-content" role="region" aria-label="A reusable structure for scholarly statements content">
           <div class="dissertation-narrative"><p>The next iterations moved from overlapping cards to modular physical statement units and then to an immersive prototype. Each experiment asked how a small unit of information could remain meaningful while becoming part of a larger synthesis.</p><p>The resulting representation, SenseEER, connects a start entity to a target entity through a directed relation. It gives a declarative statement a structure that the system can compare with other statements and that a researcher can manipulate. Shared entities allow statements to connect into larger networks.</p><p>Decomposition alone was not enough. The design needed to preserve access to the whole statement and its source context, so researchers could understand what they were moving and why it mattered.</p></div>
@@ -171,7 +180,7 @@
         </div>
       </section>
 
-      <section class="project-regular-block dissertation-section" id="project-section-seven" data-project-part="section-seven" aria-hidden="true" inert aria-labelledby="embodied-title" data-project-content-height>
+      <section class="project-regular-block dissertation-section" id="project-section-seven" data-project-part="section-seven" aria-labelledby="embodied-title" data-project-content-height>
         <h1 id="embodied-title">Making evidence relationships perceptible</h1>
         <div class="dissertation-content" role="region" aria-label="Making evidence relationships perceptible content">
           <div class="dissertation-narrative"><p>I explored orientation, patina, and containment as ways to express relationships and properties through embodied interaction. Polarization oriented statements toward connected concepts. A patina-inspired experiment represented time and revisitation through color. Engulfing and expelling behaviors explored conceptual hierarchy and uncertainty.</p><p>These early effects were not retained as the final interaction workflow. They informed later mechanisms: polarization suggested evidence chaining, while oscillatory containment behaviors helped shape instability feedback.</p><p>In the resulting prototype, a hypothesis supported only through a longer qualifying evidence chain exhibits greater instability. A shorter chain produces less instability. The motion makes the computed indirectness of support noticeable so a researcher can inspect the evidence and reconsider the hypothesis. It is a cue for investigation, not a verdict on whether a claim is true.</p></div>
@@ -191,7 +200,7 @@
         </div>
       </section>
 
-      <section class="project-regular-block dissertation-section" id="iterating-with-participants" data-project-part="iterating-with-participants" aria-hidden="true" inert aria-labelledby="participants-title" data-project-content-height>
+      <section class="project-regular-block dissertation-section" id="iterating-with-participants" data-project-part="iterating-with-participants" aria-labelledby="participants-title" data-project-content-height>
         <h1 id="participants-title">What changed through participant feedback</h1>
         <div class="dissertation-content dissertation-content-text" role="region" aria-label="What changed through participant feedback content">
           <div class="dissertation-narrative"><p>Four formative sessions revealed tensions that were difficult to see while designing alone. Participants differed in their familiarity with the dataset and in how they preferred to approach synthesis.</p><p>Some wanted to see whole statements rather than isolated components. Others valued distinct, graspable entities. Participants also needed definitions and source context, less information at the start, and the freedom to express a hypothesis beyond the vocabulary already present in the evidence.</p><p>These encounters led to an integrated statement view alongside decomposed components, a contextual information panel, a lighter starting workspace, and user-authored hypothetical entities. The design began to accommodate different entry points into sensemaking rather than requiring everyone to follow the same sequence.</p><ul><li>Whole statements alongside components — retain an integrated view while keeping entities available for manipulation.</li><li>Context at hand — expose the source paper, original statement, definitions, and supporting quotations.</li><li>Gradual evidence discovery — introduce relevant evidence around a hypothesis instead of loading everything at once.</li><li>Room for researchers’ own language — allow hypothetical entities that are not limited to those extracted from existing evidence.</li></ul></div>
@@ -199,7 +208,7 @@
         </div>
       </section>
 
-      <section class="project-regular-block dissertation-section" id="final-design" data-project-part="final-design" data-project-dark aria-hidden="true" inert aria-labelledby="final-design-title" data-project-content-height>
+      <section class="project-regular-block dissertation-section" id="final-design" data-project-part="final-design" data-project-dark aria-labelledby="final-design-title" data-project-content-height>
         <h1 id="final-design-title">Build. Explore. Reconsider.</h1>
         <div class="dissertation-content" role="region" aria-label="Build. Explore. Reconsider. content">
           <div class="dissertation-narrative"><p>Users create hypothetical entities and draw connections between them with a controller. Each connection becomes a hypothesis SenseEER; a network of connected hypotheses represents a hypothetical theory. Related evidence can then appear around the hypothesis for inspection.</p><p>At different scales, researchers can examine entities, read integrated statements, and inspect larger arrangements. Contextual information remains available when a concept requires explanation. Researchers can also arrange statements spatially to support their own interpretation.</p><p>Embedding-based matching suggests relationships between entities. Intentional merging gives the researcher a way to calibrate a match when the model’s estimate does not reflect their understanding. Instability connects these computed relationships to perceptible motion, inviting further inspection and revision.</p><ul><li>Create entities and connect them into hypotheses.</li><li>Inspect evidence and its source context.</li><li>Use movement and spatial arrangement to notice relationships worth examining.</li><li>Revise hypotheses, add evidence, or calibrate an entity match.</li></ul></div>
@@ -219,7 +228,7 @@
         </div>
       </section>
 
-      <section class="project-regular-block dissertation-section" id="discussion" data-project-part="discussion" aria-hidden="true" inert aria-labelledby="discussion-title" data-project-content-height>
+      <section class="project-regular-block dissertation-section" id="discussion" data-project-part="discussion" aria-labelledby="discussion-title" data-project-content-height>
         <h1 id="discussion-title">Design knowledge from the prototype</h1>
         <div class="dissertation-content dissertation-content-text" role="region" aria-label="Design knowledge from the prototype content">
           <div class="dissertation-narrative"><p>The project contributes three connected design ideas: reusable statement structures, a hypothesis–evidence interaction loop, and instability as perceptual feedback for computed support relationships.</p><p>The formative work suggests that making information sense-able requires more than turning text into objects. Researchers still need readable statements, source context, flexible entry points, and a responsive workspace. Motion must remain distinguishable from system lag, and objects should be steady enough to inspect and manipulate.</p><p>These are provisional design insights grounded in prototype development and four formative sessions. The next study will investigate how they hold up during sustained use in researchers’ own work.</p></div>
@@ -227,7 +236,7 @@
         </div>
       </section>
 
-      <section class="project-regular-block dissertation-section" id="project-future-work" data-project-part="future-work" aria-labelledby="future-work-title" aria-hidden="true" inert data-project-content-height>
+      <section class="project-regular-block dissertation-section" id="project-future-work" data-project-part="future-work" aria-labelledby="future-work-title" data-project-content-height>
         <h1 id="future-work-title">Future work</h1>
         <div class="dissertation-content" role="region" aria-label="Future work content">
           <div class="dissertation-narrative"><p>The next phase is a proposed field study in which researchers use the prototype with literature relevant to their own ongoing projects. Multiple sessions will make it possible to examine resumption, changing hypotheses, and integration with everyday research practices.</p><p>A proposed companion web interface will support preparing evidence and reviewing synthesis reports between immersive sessions. A remote backend will preserve information spaces and support semantic processing beyond the headset’s local resources.</p><p>The study will combine pre-session surveys, post-session diaries, interviews, interaction logs, and session recordings. It will look for concrete episodes in which researchers notice a connection, revise a hypothesis, or develop an insight, tracing temporal and descriptive links to sense-able interactions.</p><p>The goal is to refine design guidance and understand use over time. The planned study does not directly measure the system’s effectiveness or establish that an interaction caused a research insight.</p></div>
@@ -241,7 +250,7 @@
         </div>
       </section>
 
-      <section class="project-regular-block project-related-projects-block" id="project-related-projects" data-project-part="related-projects" data-project-related data-project-dark aria-labelledby="related-projects-title" aria-hidden="true" inert data-project-content-height>
+      <section class="project-regular-block project-related-projects-block" id="project-related-projects" data-project-part="related-projects" data-project-related data-project-dark aria-labelledby="related-projects-title" data-project-content-height>
         <div class="project-related-experience">
           <section class="project-related-scene project-related-content" data-related-scene data-start="-0.12" data-persist>
             <h1 id="related-projects-title">Related Projects</h1>

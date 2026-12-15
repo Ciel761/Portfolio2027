@@ -16,33 +16,49 @@
   <script src="../related-carousel.js" defer></script>
   <script src="../jelly-cards.js" defer></script>
   <script src="../wheel-scroll.js?v=1" defer></script>
-  <script src="../project-page.js?v=continuous-3" defer></script>
-  <link rel="stylesheet" href="../project-page.css?v=continuous-1">
+  <script src="../project-page.js?v=shared-entrance-1" defer></script>
+  <link rel="stylesheet" href="../project-page.css?v=shared-entrance-1">
 </head>
-<body class="project-natural-layout dissertation-page">
+<body class="project-natural-layout project-continuous-layout dissertation-page">
   <main class="project-page" data-project-page>
     <div class="project-page-stage">
-      <section class="project-opening-block" id="project-opening" data-project-opening data-project-part="opening" data-project-content-height data-visible>
+      <section class="project-opening-block" id="project-opening" data-project-opening data-project-overview-entrance data-project-part="opening" data-project-content-height data-visible>
         <div class="project-opening-stage">
-<section class="project-title-section" aria-labelledby="project-title">
+          <section class="project-title-section" aria-labelledby="project-title">
             <h1 id="project-title">Patterns of Hypertext-Augmented Sensemaking</h1>
-            <p class="project-year">2024</p>
-            <p class="project-venue">UIST 2024 · Siyi Zhu, Robert Haisfield, Brendan Langen, and Joel Chan</p>
+            <p class="project-byline">Siyi Zhu, Robert Haisfield, Brendan Langen, and Joel Chan · <time datetime="2024">2024</time></p>
           </section>
         </div>
       </section>
 
-      <section class="project-regular-block project-overview-section" id="project-overview" data-project-part="overview" data-project-content-height aria-hidden="true" inert aria-label="Project overview">
-            <div class="project-overview-grid">
-              <div class="project-overview-abstract">
-                <p>Scholarly thinking unfolds across papers, notes, tools, and interrupted work sessions. Through guided tours with 23 scholars, including 16 users of modern hypertext notebooks, we examined how researchers manage this fragmentation. The study identifies explicit note types and associative navigation structures that help researchers revisit information and develop ideas over time.</p>
-              </div>
-              <div class="project-overview-custom"><p>23 scholars<br>16 hypertext users<br>7 supplementary participants</p></div>
-              <div class="project-overview-custom"><p><a class="project-publication-link" href="https://doi.org/10.1145/3654777.3676338" target="_blank" rel="noopener" aria-label="Read the publication (opens in a new tab)">Read the publication</a><br>CC BY 4.0</p></div>
-            </div>
+      <section class="project-regular-block project-overview-section" id="project-overview" data-project-part="overview" data-project-content-height aria-label="Project overview">
+        <div class="project-overview-grid" data-project-overview-cards>
+          <section class="project-overview-abstract project-overview-copy" aria-labelledby="project-overview-title">
+            <h2 class="project-overview-card-title" id="project-overview-title">Overview</h2>
+            <p>Scholarly thinking unfolds across papers, notes, tools, and interrupted work sessions. Through guided tours with 23 scholars, including 16 users of modern hypertext notebooks, we examined how researchers manage this fragmentation. The study identifies explicit note types and associative navigation structures that help researchers revisit information and develop ideas over time.</p>
           </section>
+          <div class="project-overview-custom">
+            <div>
+              <h2 class="project-overview-card-title">Participants</h2>
+              <p>23 scholars<br>16 hypertext users<br>7 supplementary participants</p>
+            </div>
+          </div>
+          <div class="project-overview-custom project-overview-publication">
+            <div>
+              <h2 class="project-overview-card-title">UIST 2024</h2>
+              <p>
+                <a class="project-publication-link project-publication-link-with-icon" href="https://doi.org/10.1145/3654777.3676338" target="_blank" rel="noopener" aria-label="Read the publication (opens in a new tab)">
+                  <span class="project-publication-icon" aria-hidden="true"></span>
+                  <span>Read the publication</span>
+                </a>
+                <br>CC BY 4.0
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
 
-      <section class="project-regular-block dissertation-section" id="project-fragmentation" data-project-part="fragmentation" aria-hidden="true" inert aria-labelledby="challenge-title" data-project-content-height>
+      <section class="project-regular-block dissertation-section" id="project-fragmentation" data-project-part="fragmentation" aria-labelledby="challenge-title" data-project-content-height>
         <h1 id="challenge-title">The work before the work</h1>
         <div class="dissertation-content" role="region" aria-label="The work before the work content">
           <div class="dissertation-narrative"><p>Before researchers can synthesize ideas, they often need to recover the materials and thinking that will make synthesis possible. Information is scattered across tools, and an interruption can separate a question from the context in which it first made sense.</p><p>We examined this temporo-spatial fragmentation through detailed walkthroughs of researchers’ actual practices, including a core sample of 16 hypertext notebook users and seven supplementary participants.</p></div>
@@ -56,14 +72,14 @@
         </div>
       </section>
 
-      <section class="project-regular-block dissertation-section" id="project-study" data-project-part="study" aria-hidden="true" inert aria-labelledby="project-study-title" data-project-content-height>
+      <section class="project-regular-block dissertation-section" id="project-study" data-project-part="study" aria-labelledby="project-study-title" data-project-content-height>
 <h1 id="project-study-title">Guided tours of scholarly work</h1><div class="dissertation-content" role="region" aria-label="Guided tours of scholarly work content"><div class="dissertation-narrative"><p><strong>Participants</strong><br>The core sample included 16 scholars using newer hypertext notebooks. Seven scholars using mainstream tools such as Google Docs provided comparison cases.</p><p><strong>Procedure</strong><br>Remote guided tours lasted approximately 1 to 1.5 hours. Participants shared their screens and walked through real sensemaking workflows, structures, artifacts, changes, and pain points.</p><p><strong>Analysis</strong><br>Full transcripts and screen recordings were analyzed thematically. Open coding and constant comparison developed lower-level actions such as linking and querying into patterns including hubs, incubators, and temporo-spatial fragmentation.</p></div><div class="dissertation-gallery"><figure class="dissertation-figure">
               <a href="../assets/dissertation/hypertext-spatial-canvas.webp" target="_blank" rel="noopener" aria-label="Open full-size figure: Colored cards and connecting lines on a canvas sit beside a linked note page."><img src="../assets/dissertation/hypertext-spatial-canvas.webp" srcset="../assets/dissertation/hypertext-spatial-canvas-800.webp 800w, ../assets/dissertation/hypertext-spatial-canvas.webp 2400w" sizes="(max-width: 767px) 90vw, 34vw" width="2400" height="1451" alt="Colored cards and connecting lines on a canvas sit beside a linked note page." loading="lazy" decoding="async"></a>
               <figcaption>A spatial canvas connects questions, hypotheses, claims, and evidence to their underlying note pages.</figcaption>
             </figure></div></div>
       </section>
 
-      <section class="project-regular-block dissertation-section" id="project-note-types" data-project-part="note-types" aria-hidden="true" inert aria-labelledby="note-types-title" data-project-content-height>
+      <section class="project-regular-block dissertation-section" id="project-note-types" data-project-part="note-types" aria-labelledby="note-types-title" data-project-content-height>
         <h1 id="note-types-title">Make the stage of thinking explicit</h1>
         <div class="dissertation-content" role="region" aria-label="Make the stage of thinking explicit content">
           <div class="dissertation-narrative"><p>Researchers distinguished source notes, summary notes, and synthesis notes. These types made it easier to recognize whether a note represented original material, an interpretation of that material, or an emerging idea that connected multiple sources.</p><p>Naming conventions, metadata, and structured schemas helped these distinctions become part of everyday workflows. A note’s type could signal what it was ready to be used for and what work still needed to happen.</p></div>
@@ -74,7 +90,7 @@
         </div>
       </section>
 
-      <section class="project-regular-block dissertation-section" id="project-navigation" data-project-part="navigation" aria-hidden="true" inert aria-labelledby="navigation-title" data-project-content-height>
+      <section class="project-regular-block dissertation-section" id="project-navigation" data-project-part="navigation" aria-labelledby="navigation-title" data-project-content-height>
         <h1 id="navigation-title">Hubs and indices</h1>
         <div class="dissertation-content" role="region" aria-label="Hubs and indices content">
           <div class="dissertation-narrative"><p>Hubs gathered related information through contextual backlinks. Indices added descriptive organization and, in some cases, structured queries.</p><p>These patterns extended simple linking. They helped researchers navigate toward information whose importance might be difficult to express in a keyword search, while preserving the development of their thinking.</p></div>
@@ -88,7 +104,7 @@
         </div>
       </section>
 
-      <section class="project-regular-block dissertation-section" id="project-incubators" data-project-part="incubators" aria-hidden="true" inert aria-labelledby="project-incubators-title" data-project-content-height>
+      <section class="project-regular-block dissertation-section" id="project-incubators" data-project-part="incubators" aria-labelledby="project-incubators-title" data-project-content-height>
 <h1 id="project-incubators-title">Incubators</h1><div class="dissertation-content" role="region" aria-label="Incubators content"><div class="dissertation-narrative"><p>Incubators develop ideas over time. They combine links, dated records, questions, tasks, and provenance, sometimes adding structure searches that retrieve relevant material automatically.</p></div><div class="dissertation-gallery"><figure class="dissertation-figure">
               <a href="../assets/dissertation/hypertext-incubators.webp" target="_blank" rel="noopener" aria-label="Open full-size figure: Three annotated excerpts from an incubator note show a research question, a finding, and a related question."><img src="../assets/dissertation/hypertext-incubators.webp" srcset="../assets/dissertation/hypertext-incubators-800.webp 800w, ../assets/dissertation/hypertext-incubators.webp 2400w" sizes="(max-width: 767px) 90vw, 34vw" width="2400" height="1480" alt="Three annotated excerpts from an incubator note show a research question, a finding, and a related question." loading="lazy" decoding="async"></a>
               <figcaption>Incubators preserve questions, findings, and their development over time.</figcaption>
@@ -98,7 +114,7 @@
             </figure></div></div>
       </section>
 
-      <section class="project-regular-block dissertation-section" id="project-implications" data-project-part="implications" aria-hidden="true" inert aria-labelledby="implications-title" data-project-content-height>
+      <section class="project-regular-block dissertation-section" id="project-implications" data-project-part="implications" aria-labelledby="implications-title" data-project-content-height>
         <h1 id="implications-title">Design for developing knowledge</h1>
         <div class="dissertation-content" role="region" aria-label="Design for developing knowledge content">
           <div class="dissertation-narrative"><p>The study points toward tools that let researchers define their own information types and create dynamic navigation structures. Structured searches and participant-created AI workflows also suggest ways to lower the effort of maintaining those structures.</p><p>Within my dissertation, this study grounds the later design work in existing scholarly practice: sensemaking depends on connections among information and on the ability to return to those connections as ideas develop.</p><p class="dissertation-role"><strong>My role</strong><br>First author and researcher; conducted the initial qualitative coding and developed themes through discussion with coauthors.</p></div>
@@ -109,7 +125,7 @@
         </div>
       </section>
 
-      <section class="project-regular-block project-related-projects-block" id="project-related-projects" data-project-part="related-projects" data-project-related data-project-dark aria-labelledby="related-projects-title" aria-hidden="true" inert data-project-content-height>
+      <section class="project-regular-block project-related-projects-block" id="project-related-projects" data-project-part="related-projects" data-project-related data-project-dark aria-labelledby="related-projects-title" data-project-content-height>
         <div class="project-related-experience">
           <section class="project-related-scene project-related-content" data-related-scene data-start="-0.12" data-persist>
             <h1 id="related-projects-title">Related Projects</h1>

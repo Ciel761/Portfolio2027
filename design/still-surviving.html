@@ -15,31 +15,43 @@
   <script src="../related-carousel.js" defer></script>
   <script src="../jelly-cards.js" defer></script>
   <script src="../wheel-scroll.js?v=1" defer></script>
-  <script src="../project-page.js?v=continuous-3" defer></script>
-  <link rel="stylesheet" href="../project-page.css?v=continuous-1">
+  <script src="../project-page.js?v=shared-entrance-1" defer></script>
+  <link rel="stylesheet" href="../project-page.css?v=shared-entrance-1">
 </head>
-<body class="project-natural-layout">
+<body class="project-natural-layout project-continuous-layout">
   <main class="project-page" data-project-page>
     <div class="project-page-stage">
-      <section class="project-opening-block" id="project-opening" data-project-opening data-project-part="opening" data-project-content-height data-visible>
+      <section class="project-opening-block" id="project-opening" data-project-opening data-project-overview-entrance data-project-part="opening" data-project-content-height data-visible>
         <div class="project-opening-stage">
-<section class="project-title-section" aria-labelledby="project-title">
+          <section class="project-title-section" aria-labelledby="project-title">
             <h1 id="project-title">I’m Still Surviving</h1>
-            <p>2020</p>
-            <p>Nonprofit group project</p>
+            <p class="project-byline">Nonprofit group project · <time datetime="2020">2020</time></p>
           </section>
         </div>
       </section>
 
-      <section class="project-regular-block project-overview-section" id="project-overview" data-project-part="overview" data-project-content-height aria-hidden="true" inert aria-label="Project overview">
-            <div class="project-overview-grid">
-              <div class="project-overview-summary"><p>I’m Still Surviving is a living women’s history of HIV/AIDS. The digital exhibition brings together hundreds of excerpts from oral-history narratives by 39 women across New York, Illinois, and North Carolina.</p></div>
-              <div class="project-overview-fact"><p>Information Architecture<br>UX Design<br>Web Design</p></div>
-              <div class="project-overview-fact"><p>Oral history<br>Digital public history</p></div>
-            </div>
+      <section class="project-regular-block project-overview-section" id="project-overview" data-project-part="overview" data-project-content-height aria-label="Project overview">
+        <div class="project-overview-grid" data-project-overview-cards>
+          <section class="project-overview-summary project-overview-copy" aria-labelledby="project-overview-title">
+            <h2 class="project-overview-card-title" id="project-overview-title">Overview</h2>
+            <p>I’m Still Surviving is a living women’s history of HIV/AIDS. The digital exhibition brings together hundreds of excerpts from oral-history narratives by 39 women across New York, Illinois, and North Carolina.</p>
           </section>
+          <div class="project-overview-fact">
+            <div>
+              <h2 class="project-overview-card-title">Design disciplines</h2>
+              <p>Information Architecture<br>UX Design<br>Web Design</p>
+            </div>
+          </div>
+          <div class="project-overview-fact">
+            <div>
+              <h2 class="project-overview-card-title">Project focus</h2>
+              <p>Oral history<br>Digital public history</p>
+            </div>
+          </div>
+        </div>
+      </section>
 
-      <section class="project-regular-block" id="project-goals" data-project-part="goals" aria-labelledby="goals-title" aria-hidden="true" inert data-project-content-height>
+      <section class="project-regular-block" id="project-goals" data-project-part="goals" aria-labelledby="goals-title" data-project-content-height>
         <h1 id="goals-title">Goals</h1>
         <div class="project-content-grid">
           <div class="project-content-grid-cell span-columns-2 span-rows-2"><img src="../assets/design/still-surviving/Stillsurviving_Cover.png" alt="I'm Still Surviving exhibition cover" loading="lazy" decoding="async"></div>
@@ -49,7 +61,7 @@
         </div>
       </section>
 
-      <section class="project-regular-block" id="project-architecture" data-project-part="architecture" aria-labelledby="architecture-title" aria-hidden="true" inert data-project-content-height>
+      <section class="project-regular-block" id="project-architecture" data-project-part="architecture" aria-labelledby="architecture-title" data-project-content-height>
         <h1 id="architecture-title">Information Architecture</h1>
         <div class="project-content-grid">
           <div class="project-content-grid-cell span-columns-2 span-rows-2 media-contain"><img src="../assets/design/still-surviving/Stillsurviving_Flow.png" alt="Information architecture and visitor flow" loading="lazy" decoding="async"></div>
@@ -60,7 +72,7 @@
         </div>
       </section>
 
-      <section class="project-regular-block" id="project-cms" data-project-part="cms" aria-labelledby="cms-title" aria-hidden="true" inert data-project-content-height>
+      <section class="project-regular-block" id="project-cms" data-project-part="cms" aria-labelledby="cms-title" data-project-content-height>
         <h1 id="cms-title">Content System</h1>
         <div class="project-content-grid">
           <div class="project-content-grid-cell span-columns-2 span-rows-2"><img src="../assets/design/still-surviving/Stillsurviving_CMSList.png" alt="Content records stored in the exhibition CMS" loading="lazy" decoding="async"></div>
@@ -69,7 +81,7 @@
         </div>
       </section>
 
-      <section class="project-regular-block" id="project-prototype" data-project-part="prototype" aria-labelledby="prototype-title" aria-hidden="true" inert data-project-content-height>
+      <section class="project-regular-block" id="project-prototype" data-project-part="prototype" aria-labelledby="prototype-title" data-project-content-height>
         <h1 id="prototype-title">Prototype</h1>
         <div class="project-content-grid">
           <div class="project-content-grid-cell span-columns-2 span-rows-2"><img src="../assets/design/still-surviving/Stillsurviving_Wireframe.png" alt="Wireframe for the I'm Still Surviving website" loading="lazy" decoding="async"></div>
@@ -79,7 +91,7 @@
         </div>
       </section>
 
-      <section class="project-regular-block" id="project-outcome" data-project-part="outcome" aria-labelledby="outcome-title" aria-hidden="true" inert data-project-content-height>
+      <section class="project-regular-block" id="project-outcome" data-project-part="outcome" aria-labelledby="outcome-title" data-project-content-height>
         <h1 id="outcome-title">Launch</h1>
         <div class="project-content-grid">
           <div class="project-content-grid-cell span-columns-3 span-rows-3"><img src="../assets/design/still-surviving/ImStillSurvivingWebsite.png" alt="Launched I'm Still Surviving website" loading="lazy" decoding="async"></div>
@@ -88,7 +100,7 @@
         </div>
       </section>
 
-      <section class="project-regular-block project-related-projects-block" id="project-related-projects" data-project-part="related-projects" data-project-related data-project-dark aria-labelledby="related-projects-title" aria-hidden="true" inert data-project-content-height>
+      <section class="project-regular-block project-related-projects-block" id="project-related-projects" data-project-part="related-projects" data-project-related data-project-dark aria-labelledby="related-projects-title" data-project-content-height>
         <div class="project-related-experience">
           <section class="project-related-scene project-related-content" data-related-scene data-start="-0.12" data-persist>
             <h1 id="related-projects-title">Related Projects</h1>
