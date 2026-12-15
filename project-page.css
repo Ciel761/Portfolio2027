@@ -439,6 +439,113 @@ html.overlay-always-clear .project-continuous-layout :is([data-project-content-h
   }
 }
 
+/* Phone cinematic introduction: the sidebar keeps its own column, and every
+   scene is laid out in the space beside it. */
+@media screen and (max-width: 767px) {
+  .project-continuous-layout {
+    --intro-sidebar-width: clamp(5rem, 23vw, 8rem);
+    --intro-content-left: calc(var(--intro-sidebar-width) + 1.25rem);
+  }
+
+  html[data-project-intro-active] .project-continuous-layout .site-overlay {
+    grid-template-columns: var(--intro-content-left) 0 minmax(0, 1fr);
+  }
+  html[data-project-intro-active] .project-continuous-layout .overlay-nav {
+    box-sizing: border-box;
+    width: var(--intro-sidebar-width);
+    max-height: 70dvh;
+    margin-block-start: 15dvh;
+    margin-inline-start: 0.75rem;
+    gap: clamp(0.5rem, 1.6vh, 0.875rem);
+  }
+  html[data-project-intro-active] .project-continuous-layout .overlay-nav a {
+    font-size: clamp(0.6875rem, 2.9vw, 0.875rem);
+    line-height: 1.25;
+    overflow-wrap: break-word;
+  }
+  /* Touch has no hover state to reveal faded links. */
+  html[data-project-intro-active].focus-on-content .project-continuous-layout .site-overlay .overlay-nav a:not([aria-current]) {
+    opacity: 0.65;
+    filter: none;
+  }
+  html[data-project-intro-active] .project-continuous-layout .project-overlay-header p { margin-block: 1rem; }
+  html[data-project-intro-active] .project-continuous-layout .project-overlay-header p:has(.project-overlay-home) { margin: 0; }
+  html[data-project-intro-active] .project-continuous-layout .project-overlay-home {
+    inset-block-start: 1rem;
+    inset-inline: calc(0.75rem - var(--intro-content-left)) auto;
+  }
+
+  .project-continuous-layout .project-introduction-scene {
+    inset-block-start: 50%;
+    inset-inline: var(--intro-content-left) 5vw;
+    width: auto;
+  }
+  .project-continuous-layout .project-introduction-scene h1 {
+    margin-block: 0 0.5em;
+    font-size: clamp(1.25rem, min(6.2vw, 4.5vh), 3rem);
+    line-height: 1.15;
+    overflow-wrap: break-word;
+  }
+  /* The authored line breaks suit the wide composition only. */
+  .project-continuous-layout .project-introduction-scene h1 br { display: none; }
+  .project-continuous-layout .project-introduction-scene p {
+    width: auto;
+    font-size: clamp(0.8125rem, min(4.1vw, 2.3vh), 1.25rem);
+    font-weight: 400;
+    line-height: 1.4;
+  }
+
+  /* Keep media and ambient quotes out of the sidebar column. Quotes sit above
+     and below the centered scene text. */
+  .project-continuous-layout :is(.project-introduction-image-tree, .project-introduction-image-toolkit) {
+    inset-inline: var(--intro-content-left) auto;
+    width: calc(100% - var(--intro-content-left));
+  }
+  .project-continuous-layout .project-introduction-image-toolkit {
+    filter: brightness(0.4) blur(var(--intro-media-blur, 18px));
+  }
+  .project-continuous-layout .project-introduction-image-close {
+    inset-inline: auto -20vw;
+  }
+  .project-continuous-layout .project-introduction-video-cutting-apple {
+    inset-inline: var(--intro-content-left) auto;
+    width: calc(100% - var(--intro-content-left));
+  }
+  .project-continuous-layout .project-introduction-ambient-quote {
+    width: 31vw;
+    font-size: clamp(0.5625rem, 2.4vw, 0.75rem);
+    line-height: 1.35;
+  }
+  .project-continuous-layout .project-introduction-ambient-quote p { font-size: inherit; }
+  .project-continuous-layout :is(.quote-wikipedia, .quote-bolles) { inset-block-start: 10vh; }
+  .project-continuous-layout :is(.quote-woolf, .quote-thoreau) { inset-block-start: 68vh; }
+  .project-continuous-layout :is(.quote-wikipedia, .quote-woolf) { inset-inline: var(--intro-content-left) auto; }
+  .project-continuous-layout :is(.quote-bolles, .quote-thoreau) { inset-inline: auto 3vw; }
+}
+
+/* Landscape phones: fit each scene to the short screen beside the sidebar. */
+@media screen and (min-width: 768px) and (max-height: 520px) {
+  .project-continuous-layout .project-introduction-scene {
+    inset-block-start: 50%;
+    inset-inline: var(--project-content-left) 5vw;
+    width: auto;
+  }
+  .project-continuous-layout .project-introduction-scene h1 {
+    margin-block: 0 0.5em;
+    font-size: clamp(1.25rem, 8vh, 2.25rem);
+    line-height: 1.15;
+  }
+  .project-continuous-layout .project-introduction-scene p {
+    width: auto;
+    margin-block-end: 0.6em;
+    font-size: clamp(0.8125rem, 4vh, 1.125rem);
+    font-weight: 400;
+  }
+  .project-continuous-layout .project-introduction-image-toolkit {
+    filter: brightness(0.4) blur(var(--intro-media-blur, 18px));
+  }
+}
+
 @media print {
   .project-continuous-layout .project-cinematic-track { height: auto !important; }
   .project-continuous-layout [data-project-intro] { position: static; height: auto; }

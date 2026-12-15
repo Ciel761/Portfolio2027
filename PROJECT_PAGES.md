@@ -17,7 +17,7 @@ Case-study content grids and their contents use zero margins, including paragrap
 
 ### Shared navigation
 
-The homepage and every project page use the same base sidebar rules in `overlay.css`. On narrow screens, ordinary project sections use a horizontally scrolling bottom bar. The cinematic introduction uses its own overlay placement.
+The homepage and every project page use the same base sidebar rules in `overlay.css`. On narrow screens, ordinary project sections use a horizontally scrolling bottom bar. Below 768px, the cinematic introduction keeps the sidebar in its own column, with scene text, media, and ambient quotes laid out beside it. Its inactive links stay at 65% opacity without blur because touch has no hover state.
 
 | Property | Value |
 | --- | --- |
