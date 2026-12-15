@@ -11,6 +11,18 @@ All five research pages and four design pages share the opening and overview str
 | Case study | Let each section grow with its text and media. *Metaverse-based Workspace for Research* and *Synthesis Infrastructure Foundation* go directly from the overview to related projects. *Beyond Paper and Text* has a separate cinematic sequence after its overview. |
 | Related projects | End with links to other projects. Keep the carousel’s controls local to this section. |
 
+## Proposed overview cards
+
+Pilot the cards on *Sense and Sense-ability*. Use the project page’s monochrome palette, light borders, rounded corners, and consistent padding.
+
+| Card | Content |
+| --- | --- |
+| Project summary | Keep the venue, format, and authors above the research summary and “My role.” Give this card the most reading space. |
+| Research at a glance | Group the three counts with their labels so readers can scan the scope of the work. |
+| Publication | Make the card a link with a paper icon and the label “Read the publication.” Give the link a visible keyboard focus state. |
+
+On wider screens, place the summary at left and stack the counts and publication at right, with both columns aligned at the top. On narrow screens, stack the three cards in reading order. Let each card grow with its text. Keep the cards inside the existing overview grid so they enter together during scroll and retain the same Overview anchor. Keep the layout usable for projects with only a summary or with different supporting details.
+
 ## Overview entrance pilot
 
 *Sense and Sense-ability* is the pilot for a coordinated title and overview entrance. It pairs a bottom-aligned opening title with an overview that rises into view as the title shrinks.

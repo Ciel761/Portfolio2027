@@ -59,6 +59,32 @@
 }
 .project-natural-layout .project-overview-grid > :only-child { grid-column: 1 / -1; }
 
+.project-publication-link-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  text-align: start;
+}
+
+.project-publication-icon {
+  position: relative;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 0.8em;
+  height: 1em;
+  border: 1px solid currentColor;
+  border-radius: 0.1em;
+}
+
+.project-publication-icon::after {
+  position: absolute;
+  inset: 28% 20% auto;
+  height: 1px;
+  background: currentColor;
+  box-shadow: 0 0.2em currentColor, 0 0.4em currentColor;
+  content: "";
+}
+
 .project-natural-layout .project-content-grid {
   flex: 0 0 auto;
   height: auto;
