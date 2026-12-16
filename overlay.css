@@ -106,7 +106,7 @@ html.focus-on-content .project-overlay-home {
 }
 
 html.focus-on-content .site-overlay .overlay-nav a:not([aria-current]) {
-  opacity: 0.2;
+  opacity: 0.6;
 }
 
 html.focus-on-content .overlay-nav a[aria-current],

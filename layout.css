@@ -494,9 +494,10 @@ html.block-layout.overlay-always-clear .layout-block { filter: none; }
     --content-left: clamp(1.25rem, 6vw, 4rem);
     --h1-font-size: clamp(2rem, 8vw, 4rem);
     --card-size: min(35vh, 56vw);
-    --home-nav-height: calc(3.25rem + env(safe-area-inset-bottom, 0px));
+    --home-nav-height: calc(3.25rem + env(safe-area-inset-top, 0px));
   }
 
+  html { scroll-padding-top: var(--home-nav-height); }
   body { margin: 0; }
   .block-layout main { height: auto; }
   .block-layout .block-stage {
@@ -510,7 +511,7 @@ html.block-layout.overlay-always-clear .layout-block { filter: none; }
     height: auto;
     min-height: 100vh;
     min-height: 100svh;
-    padding-block: 2rem calc(2rem + var(--home-nav-height));
+    padding-block: calc(2rem + var(--home-nav-height)) 2rem;
     transform: none;
     visibility: visible;
     overflow: visible;
@@ -529,7 +530,7 @@ html.block-layout.overlay-always-clear .layout-block { filter: none; }
     top: 0;
     height: 100dvh;
     min-height: 0;
-    padding-block: 0 var(--home-nav-height);
+    padding-block: var(--home-nav-height) 0;
     overflow: hidden;
   }
   .block-layout .layout-block#home {
@@ -557,9 +558,17 @@ html.block-layout.overlay-always-clear .layout-block { filter: none; }
 
   .site-overlay {
     display: block;
-    inset: auto 0 0;
-    background: #111;
-    color: white;
+    inset: 0 0 auto;
+    color: #fff;
+    /* Slight dimming keeps white text legible over light content without a bar color. */
+    -webkit-backdrop-filter: blur(20px) brightness(0.7);
+    backdrop-filter: blur(20px) brightness(0.7);
+  }
+  /* On white sections, lift dark cards instead; white stays white. */
+  html[data-home-nav-light] .site-overlay {
+    color: #000;
+    -webkit-backdrop-filter: blur(20px) invert(1) brightness(0.45) invert(1);
+    backdrop-filter: blur(20px) invert(1) brightness(0.45) invert(1);
   }
   .overlay-right { display: none; }
   .overlay-nav {
@@ -570,7 +579,7 @@ html.block-layout.overlay-always-clear .layout-block { filter: none; }
     gap: 0;
     margin: 0;
     overflow-x: auto;
-    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
   }
   .site-overlay .overlay-nav a {
     display: grid;
@@ -592,7 +601,7 @@ html.block-layout.overlay-always-clear .layout-block { filter: none; }
 
   .block-layout .news-waterfall {
     justify-content: flex-start;
-    padding: clamp(2rem, 6vw, 4rem) var(--content-left) calc(2rem + var(--home-nav-height));
+    padding: calc(clamp(2rem, 6vw, 4rem) + var(--home-nav-height)) var(--content-left) 2rem;
   }
 }
 @media screen {

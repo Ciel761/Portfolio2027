@@ -6,6 +6,7 @@
   const blocks = [...document.querySelectorAll('.layout-block')];
   if (!main || !stage || !blocks.length) return;
   const overlayLinks = [...document.querySelectorAll('.overlay-nav a[href^="#"]')];
+  const overlayNav = document.querySelector('.overlay-nav');
   const overlayCurrent = document.querySelector('[data-overlay-current]');
   const overlayPosition = document.querySelector('[data-overlay-position]');
   const overlayProgress = document.querySelector('[data-overlay-progress]');
@@ -34,6 +35,7 @@
   if (initialHash) history.replaceState(null, '', initialUrl.slice(0, -initialHash.length));
   let defaultHold = 0, transition = 0, entrance = 0;
   let mainTop = 0;
+  let navCenter = 0;
   let viewport = 0, frame = 0, cardSnapTimer = 0, cardSnapFrame = 0, sectionNavFrame = 0, activeBlock = blocks[0];
   let layoutReady = false;
   let startupInteracted = false;
@@ -260,6 +262,7 @@
       const layoutScrollHeight = blockStart(blocks.length - 1) + blockHold(blocks.length - 1);
       main.style.setProperty('--layout-height', `${viewport + layoutScrollHeight}px`);
     }
+    navCenter = narrow && overlayNav ? overlayNav.offsetHeight / 2 : 0;
     layoutReady = true;
     entranceBlocks.forEach(block => {
       block.toggleAttribute('data-home-entrance', !narrow || block !== news);
@@ -291,6 +294,9 @@
     root.style.setProperty('--overlay-foreground', `rgb(${foregroundChannel} ${foregroundChannel} ${foregroundChannel})`);
     // Dark cards are lifted under the black labels once the surface is nearly white.
     root.style.setProperty('--home-edge-lift', Math.max(0, 1 - darkness * 5).toFixed(3));
+    // The narrow bar has no fill, so its text follows the section behind it.
+    const navBlock = blocks.filter((block, i) => blockStart(i) <= distance + navCenter).pop();
+    root.toggleAttribute('data-home-nav-light', narrow && !isDark(navBlock));
     const contactVisible = blocks[index] === contactBlock
       || (progress > 0 && blocks[index + 1] === contactBlock);
     root.toggleAttribute('data-home-contact-active', contactVisible);

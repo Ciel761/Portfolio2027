@@ -6,6 +6,8 @@
 
 .project-natural-layout {
   --related-card-size: clamp(12rem, min(35vh, 70vw), 24rem);
+  /* Same proportion as the homepage Research cards, clear of the title text. */
+  --related-card-radius: clamp(0.75rem, calc(var(--related-card-size) * 0.095), 3rem);
 }
 
 .project-natural-layout [data-project-content-height] {
@@ -268,46 +270,73 @@
     grid-column: 1 / -1;
   }
   .project-natural-layout .project-related-projects-block { padding-inline: 0; }
+}
 
-  /* Keep the cinematic introduction's original overlay composition. */
-  html:not([data-project-intro-active]) .project-natural-layout .site-overlay { grid-template-columns: 1fr; }
-  html:not([data-project-intro-active]) .project-natural-layout .overlay-left {
-    grid-area: 1 / 1;
-    align-self: end;
-    min-width: 0;
+/* Phone reading sections: one top bar holds Home and the section links, as on
+   the homepage. The cinematic introduction keeps its sidebar. */
+@media screen and (max-width: 767px) {
+  :root { --project-nav-height: calc(3.25rem + env(safe-area-inset-top, 0px)); }
+  html:not([data-project-intro-active]) { scroll-padding-top: var(--project-nav-height); }
+
+  html:not([data-project-intro-active]) .project-natural-layout .site-overlay {
+    display: flex;
+    inset: 0 0 auto;
+    box-sizing: border-box;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+    /* White stays white; dark media is lifted behind the black links. */
+    -webkit-backdrop-filter: blur(20px) invert(1) brightness(0.45) invert(1);
+    backdrop-filter: blur(20px) invert(1) brightness(0.45) invert(1);
+  }
+  html[data-project-nav-dark]:not([data-project-intro-active]) .project-natural-layout .site-overlay {
+    -webkit-backdrop-filter: blur(20px) brightness(0.7);
+    backdrop-filter: blur(20px) brightness(0.7);
   }
   html:not([data-project-intro-active]) .project-natural-layout .overlay-right {
-    grid-area: 1 / 1;
-    padding-inline: 5vw;
+    order: -1;
+    display: block;
+    flex: none;
+  }
+  html:not([data-project-intro-active]) .project-natural-layout :is(.overlay-name, .overlay-info, .overlay-footer) {
+    display: none;
+  }
+  html:not([data-project-intro-active]) .project-natural-layout .project-overlay-header p { margin: 0; }
+  html:not([data-project-intro-active]) .project-natural-layout .overlay-left {
+    flex: 1 1 0;
+    min-width: 0;
   }
   html:not([data-project-intro-active]) .project-natural-layout .overlay-nav {
     flex-direction: row;
-    align-items: center;
-    gap: 1rem;
+    align-items: stretch;
+    gap: 0;
     max-height: none;
     margin: 0;
-    padding: 0.75rem 5vw max(0.75rem, env(safe-area-inset-bottom));
+    padding-inline: 0.5rem 1rem;
     overflow-x: auto;
     overflow-y: hidden;
-    color: #fff;
-    background: #171717;
+    /* Links fade at the edges to show that the row scrolls. */
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 0.75rem, #000 calc(100% - 1.5rem), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 0.75rem, #000 calc(100% - 1.5rem), transparent);
   }
-  html:not([data-project-intro-active]) .project-natural-layout .overlay-nav a {
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
-  html:not([data-project-intro-active]) .project-natural-layout .project-overlay-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  html:not([data-project-intro-active]) .project-natural-layout .project-overlay-header p {
-    margin-block: 0.75rem;
-  }
-  html:not([data-project-intro-active]) .project-natural-layout .project-overlay-home {
+  html:not([data-project-intro-active]) .project-natural-layout :is(.overlay-nav a, .project-overlay-home) {
     position: static;
+    display: grid;
+    place-items: center;
+    flex: none;
+    min-height: 3.25rem;
+    padding-inline: clamp(0.4rem, 1.7vw, 1rem);
+    font-size: clamp(0.8125rem, 2.2vw, 1rem);
+    font-weight: 100;
+    line-height: 1.3;
+    white-space: nowrap;
+    filter: none !important;
+    opacity: 1 !important;
   }
-  html:not([data-project-intro-active]) .project-natural-layout .overlay-footer { display: none; }
+  html:not([data-project-intro-active]) .project-natural-layout .overlay-right .project-overlay-home { padding-inline-start: 5vw; }
+  html:not([data-project-intro-active]) .project-natural-layout .overlay-nav a[aria-current] {
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.35em;
+  }
 }
 
 /* Continuous reading: only the cinematic block has a sticky scroll track. */
@@ -372,7 +401,7 @@ html .project-continuous-layout .project-page-stage {
 
 @media screen and (max-width: 767px) {
   .project-continuous-layout [data-project-overview-entrance][data-project-content-height] {
-    padding-block-end: calc(5.5rem + env(safe-area-inset-bottom));
+    padding-block-end: calc(2.5rem + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -434,8 +463,11 @@ html.overlay-always-clear .project-continuous-layout :is([data-project-content-h
 
 @media (max-width: 767px) {
   .project-continuous-layout [data-project-content-height] {
-    padding-block-start: max(var(--project-section-space), 4rem);
-    padding-block-end: max(var(--project-section-space), calc(4rem + env(safe-area-inset-bottom)));
+    padding-block-start: calc(var(--project-nav-height, 3.25rem) + 1.5rem);
+    padding-block-end: calc(var(--project-section-space) + env(safe-area-inset-bottom, 0px));
+  }
+  html.focus-on-overlay:not([data-project-intro-active]) .project-continuous-layout [data-project-content-height] {
+    filter: none;
   }
 }
 
@@ -465,7 +497,7 @@ html.overlay-always-clear .project-continuous-layout :is([data-project-content-h
   }
   /* Touch has no hover state to reveal faded links. */
   html[data-project-intro-active].focus-on-content .project-continuous-layout .site-overlay .overlay-nav a:not([aria-current]) {
-    opacity: 0.65;
+    opacity: 0.6;
     filter: none;
   }
   html[data-project-intro-active] .project-continuous-layout .project-overlay-header p { margin-block: 1rem; }
@@ -546,7 +578,562 @@ html.overlay-always-clear .project-continuous-layout :is([data-project-content-h
   }
 }
 
+/* SenseEER cinematic section on Beyond Paper and Text. It shares the track,
+   scenes and fades of the introduction; only its composition is set here. */
+.senseeer-block {
+  --senseeer-left: var(--project-content-left);
+  --senseeer-start: #459bf3;
+  --senseeer-target: #b0b0b0;
+}
+.project-continuous-layout .senseeer-scene-title,
+.project-continuous-layout .senseeer-scene-statement,
+.project-continuous-layout .senseeer-scene-closing,
+.project-continuous-layout .senseeer-scene-below {
+  inset-inline: var(--senseeer-left) 5vw;
+  width: auto;
+}
+.project-continuous-layout .senseeer-scene-title h1 {
+  margin-block: 0 0.2em;
+  font-size: clamp(1.75rem, min(7.5vw, 20vh), 9rem);
+  line-height: 1;
+}
+.project-continuous-layout .senseeer-block .project-introduction-scene p {
+  width: auto;
+  max-width: 62ch;
+}
+.project-continuous-layout .senseeer-block .senseeer-statement {
+  max-width: 24ch;
+  margin-block-end: 0;
+  font-size: clamp(1.375rem, min(4vw, 7vh), 4.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.senseeer-part-start { color: var(--senseeer-start); }
+.senseeer-part-target { color: var(--senseeer-target); }
+
+.project-continuous-layout .senseeer-scene-beside {
+  inset-inline: var(--senseeer-left) auto;
+  width: 27vw;
+}
+.project-continuous-layout .senseeer-photo {
+  inset-block-start: 18vh;
+  inset-inline-end: 4vw;
+  width: 34vw;
+  height: 64vh;
+  object-fit: cover;
+  /* Shared media settles at a 3.2px blur; these prototypes need to be read. */
+  filter: brightness(0.85) blur(max(0px, var(--intro-media-blur, 18px) - 3.3px));
+}
+
+.senseeer-diagram {
+  position: absolute;
+  inset-block-start: 9vh;
+  inset-inline-start: var(--senseeer-left);
+  width: calc(95vw - var(--senseeer-left));
+  height: 56vh;
+  overflow: visible;
+  opacity: var(--intro-media-opacity, 0);
+  filter: blur(max(0px, var(--intro-media-blur, 18px) - 3.3px));
+  --senseeer-draw: clamp(0, (var(--intro-media-progress, 0) - 0.1) * 4, 1);
+  --senseeer-network: clamp(0, (var(--intro-media-progress, 0) - 0.5) * 5, 1);
+}
+.senseeer-diagram-view {
+  transform: scale(calc(1 - 0.4 * var(--senseeer-network)));
+  transform-origin: 250px 215px;
+}
+.senseeer-network { opacity: var(--senseeer-network); }
+.senseeer-network circle { fill: #777; }
+.senseeer-body {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.1);
+  stroke-width: 110;
+  stroke-linecap: round;
+}
+.senseeer-body-main {
+  stroke: rgb(255 255 255 / 0.16);
+  stroke-width: 150;
+  opacity: var(--senseeer-draw);
+}
+.senseeer-relation {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4;
+}
+.senseeer-relation-main {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--senseeer-draw));
+}
+.senseeer-relation-tip { fill: #fff; opacity: clamp(0, (var(--senseeer-draw) - 0.9) * 10, 1); }
+.senseeer-start { fill: var(--senseeer-start); }
+.senseeer-target { fill: var(--senseeer-target); opacity: clamp(0.15, var(--senseeer-draw), 1); }
+.senseeer-labels {
+  fill: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  text-anchor: middle;
+  opacity: calc(1 - var(--senseeer-network));
+}
+.senseeer-label-relation {
+  text-anchor: start;
+  opacity: var(--senseeer-draw);
+}
+.project-continuous-layout .senseeer-scene-below { inset-block-start: 79%; }
+
+@media screen and (max-width: 767px) {
+  .senseeer-block { --senseeer-left: var(--intro-content-left); }
+  .project-continuous-layout .senseeer-photo {
+    inset-block-start: 14vh;
+    inset-inline: var(--senseeer-left) auto;
+    width: calc(95vw - var(--senseeer-left));
+    height: 36vh;
+    transform-origin: left center;
+  }
+  /* Keep “Decomposition” on one line beside the sidebar. */
+  .project-continuous-layout .senseeer-scene-closing h1 { font-size: clamp(0.9375rem, min(5.1vw, 4.5vh), 3rem); }
+  .project-continuous-layout .senseeer-scene-beside {
+    inset-block-start: 66%;
+    inset-inline: var(--senseeer-left) 5vw;
+    width: auto;
+  }
+  .senseeer-diagram {
+    inset-block-start: 12vh;
+    height: 44vh;
+  }
+  .project-continuous-layout .senseeer-scene-below { inset-block-start: 74%; }
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+  .senseeer-diagram {
+    --senseeer-draw: 1;
+    --senseeer-network: clamp(0, (var(--intro-media-progress, 0) - 0.53) * 1000, 1);
+  }
+}
+
+/* Build. Explore. Reconsider. Each act keeps its word in place while the copy
+   and the visual above it change. */
+.prototype-block {
+  --prototype-orange: #ff8a26;
+  --prototype-top: 71%;
+}
+.prototype-scene-title h1 span { display: block; }
+.project-continuous-layout .prototype-scene-title h1 {
+  font-size: clamp(1.5rem, min(6vw, 15vh), 7rem);
+  line-height: 1.08;
+}
+.project-continuous-layout :is(.prototype-act, .prototype-copy) {
+  inset-block-start: var(--prototype-top);
+  width: auto;
+  transform: none;
+}
+.project-continuous-layout .prototype-act { inset-inline: var(--senseeer-left) auto; }
+.project-continuous-layout .prototype-copy { inset-inline: calc(var(--senseeer-left) + 29vw) 4vw; }
+.project-continuous-layout .prototype-act h1 {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.6vw, 3.5rem);
+  line-height: 1.1;
+}
+.project-continuous-layout .prototype-block .prototype-copy p { margin-block: 0 0.6em; }
+.prototype-legend > * { margin-inline-end: 1.25em; white-space: nowrap; }
+.prototype-legend > span::before {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-inline-end: 0.45em;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+.prototype-key-hypothesis { color: #ff5a1f; }
+.prototype-key-evidence { color: #4f8df0; }
+.prototype-legend a { text-decoration: underline; text-underline-offset: 0.25em; }
+.prototype-scene-closing ul {
+  max-width: 34ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(1.125rem, min(2.4vw, 5vh), 2.75rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.prototype-scene-closing li + li { margin-block-start: 0.8em; }
+
+.prototype-block .prototype-entity { fill: url(#prototype-entity); }
+.prototype-relation { stroke: var(--prototype-orange); }
+.prototype-tip, .prototype-accent { fill: var(--prototype-orange); }
+.prototype-theory-label { opacity: var(--senseeer-network); }
+
+/* The two halves of prototype-overview.webp, cropped clear of its labels. */
+.prototype-view {
+  position: absolute;
+  inset-block-start: 9vh;
+  inset-inline-start: var(--senseeer-left);
+  width: min(calc(96vw - var(--senseeer-left)), 57vh * var(--view-ratio));
+  aspect-ratio: var(--view-ratio);
+  background: url("assets/dissertation/prototype-overview.webp") no-repeat;
+  opacity: var(--intro-media-opacity, 0);
+  filter: blur(max(0px, var(--intro-media-blur, 18px) - 3.3px));
+  transform: scale(calc(0.97 + 0.06 * var(--intro-media-progress, 0)));
+  -webkit-mask-image: radial-gradient(farthest-side, #000 75%, transparent);
+  mask-image: radial-gradient(farthest-side, #000 75%, transparent);
+}
+.prototype-view-micro {
+  --view-ratio: 2.03;
+  background-size: 175.7% auto;
+  background-position: 0 0;
+}
+.prototype-view-macro {
+  --view-ratio: 1.76;
+  background-size: 268.6% auto;
+  background-position: 98.8% 53.6%;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 22%), linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 22%), linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.prototype-merge { --merge: clamp(0, (var(--intro-media-progress, 0) - 0.35) * 2.5, 1); }
+.prototype-merge-left { transform: translateX(calc(140px * var(--merge))); }
+.prototype-merge-right { transform: translateX(calc(-140px * var(--merge))); }
+.prototype-match {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-dasharray: 9 9;
+}
+.prototype-match, .prototype-match-label { opacity: calc(1 - var(--merge) * 1.6); }
+
+.prototype-instability :is(.prototype-evidence, .prototype-hypothesis) {
+  fill: none;
+  stroke-width: 72;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.prototype-evidence { stroke: rgb(79 141 240 / 0.3); }
+.prototype-hypothesis { stroke: #6b3a1c; }
+.prototype-link { fill: none; stroke: #fff; stroke-width: 3; }
+.prototype-pull { fill: none; stroke: var(--prototype-orange); stroke-width: 22; opacity: 0.55; }
+.prototype-ends { fill: #b5484c; }
+.prototype-starts { fill: #459bf3; }
+.prototype-middles { fill: #35bfd0; }
+.prototype-instability .senseeer-labels { opacity: 1; }
+
+@media screen and (max-height: 520px) {
+  .prototype-block { --prototype-top: 67%; }
+  .prototype-block .senseeer-diagram { inset-block-start: 5vh; }
+  .prototype-view { inset-block-start: 5vh; }
+  .project-continuous-layout .prototype-block .prototype-copy p { font-size: 0.8125rem; line-height: 1.3; }
+}
+
+@media screen and (max-width: 767px) {
+  .prototype-block { --prototype-top: 60%; }
+  .project-continuous-layout .prototype-act h1 { font-size: clamp(1.125rem, 6vw, 2.5rem); }
+  .project-continuous-layout .prototype-copy {
+    inset-block-start: calc(var(--prototype-top) + clamp(1.125rem, 6vw, 2.5rem) * 1.1 + 0.6rem);
+    inset-inline: var(--senseeer-left) 5vw;
+  }
+  .prototype-view { inset-block-start: 20vh; }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-project-intro]:not([aria-hidden="true"]) .prototype-unstable {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: prototype-sway 1.1s ease-in-out infinite alternate;
+  }
+  @keyframes prototype-sway {
+    from { transform: translateX(-7px) rotate(-5deg); }
+    to { transform: translateX(7px) rotate(5deg); }
+  }
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+  .prototype-view { transform: none; }
+  .prototype-merge { --merge: 0.6; }
+}
+
+/* Conceptual designs on Sense and Sense-ability. The storyboards are drawn on
+   white, so these cinematic sections stay light. */
+.project-continuous-layout .concept-block,
+.project-continuous-layout .project-cinematic-track:has(> .concept-block) {
+  background: #fff;
+  color: #000;
+}
+.concept-block {
+  --concept-left: var(--project-content-left);
+  --concept-accent: #c5386a;
+}
+.concept-art {
+  position: absolute;
+  inset-block-start: 10vh;
+  inset-inline-start: var(--concept-left);
+  display: flex;
+  align-items: center;
+  width: calc(95vw - var(--concept-left));
+  height: 60vh;
+  /* Shared media settles at 82% opacity and a 3.2px blur; line art needs both cleared. */
+  opacity: calc(var(--intro-media-opacity, 0) / 0.82);
+  filter: blur(max(0px, var(--intro-media-blur, 18px) - 3.3px));
+}
+.concept-art img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+}
+/* Draw each material sequence from left to right, along its arrow. */
+.concept-art-reveal img {
+  --concept-reveal: calc(clamp(0, (var(--intro-media-progress, 0) - 0.08) * 1.7, 1) * 112%);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(var(--concept-reveal) - 12%), transparent var(--concept-reveal));
+  mask-image: linear-gradient(to right, #000 calc(var(--concept-reveal) - 12%), transparent var(--concept-reveal));
+}
+.concept-art-title { inset-block-start: 36vh; height: 56vh; }
+.concept-art-pan img { box-sizing: border-box; border: 2px solid #000; }
+
+/* City of Information: each block follows the Figma prototype. The stack
+   builds, topples where a support is missing, then Sam fills the gap. */
+.concept-stack {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  --stack-p: var(--intro-media-progress, 0);
+  --stack-green: clamp(0, (var(--stack-p) - 0.05) * 14, 1);
+  --stack-gray: clamp(0, (var(--stack-p) - 0.13) * 11, 1);
+  --stack-pink: clamp(0, (var(--stack-p) - 0.23) * 11, 1);
+  --stack-gap: calc(clamp(0, (var(--stack-p) - 0.34) * 25, 1) - clamp(0, (var(--stack-p) - 0.45) * 25, 1));
+  --stack-fall: calc(clamp(0, (var(--stack-p) - 0.46) * 12, 1) - clamp(0, (var(--stack-p) - 0.6) * 12, 1));
+  --stack-sam: clamp(0, (var(--stack-p) - 0.7) * 8, 1);
+}
+.concept-stack image { transform-box: fill-box; transform-origin: center; }
+.concept-stack-green { transform: translateY(calc(-187px * (1 - var(--stack-green)))); }
+.concept-stack-shadow { fill: #676767; opacity: var(--stack-green); }
+.concept-stack-gray {
+  opacity: clamp(0, var(--stack-gray) * 4, 1);
+  transform: translate(calc(-60px * var(--stack-fall)), calc(-560px * (1 - var(--stack-gray)) + 70px * var(--stack-fall))) rotate(calc(-26.86deg * var(--stack-fall)));
+}
+.concept-stack-pink {
+  opacity: clamp(0, var(--stack-pink) * 4, 1);
+  transform: translate(calc(387px * var(--stack-fall)), calc(-560px * (1 - var(--stack-pink)) + 100px * var(--stack-fall))) rotate(calc(35.99deg * var(--stack-fall)));
+}
+.concept-stack-gap {
+  fill: none;
+  stroke: #f36f4c;
+  stroke-width: 6;
+  stroke-dasharray: 26 16;
+  opacity: var(--stack-gap);
+}
+.concept-stack :is(.concept-stack-sam, .concept-stack-yellow) {
+  opacity: clamp(0, var(--stack-sam) * 4, 1);
+  transform: translateX(calc(600px * (1 - var(--stack-sam))));
+}
+
+/* The finished city stands on the bottom edge, which crops its lowest third so
+   no tower shows its base. It bounces up on a timer, then sinks with scroll. */
+.concept-block {
+  /* Start beside the sidebar links and always run off the right edge. */
+  --city-width: min(115vw, 165vh);
+  --city-left: max(15vw, 100vw - var(--city-width));
+  --city-visible: calc(var(--city-width) * 0.431);
+}
+.concept-art-overview {
+  --city-sink: clamp(0, (var(--intro-media-progress, 0) - 0.76) * 4.4, 1);
+  inset-block: auto 0;
+  inset-inline-start: var(--city-left);
+  display: block;
+  width: var(--city-width);
+  /* Headroom for the overshoot; the clip hides the city before it arrives. */
+  height: calc(var(--city-visible) + 6vh);
+  overflow: hidden;
+  opacity: calc(1 - var(--city-sink) * var(--city-sink));
+  filter: none;
+}
+.concept-art-overview img {
+  position: absolute;
+  inset-block-start: 6vh;
+  inset-inline-start: 0;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  transform: translateY(70%);
+  translate: 0 calc(var(--city-sink) * 70%);
+  transition: transform 400ms ease-in;
+}
+.concept-art-overview[data-arrived] img {
+  transform: none;
+  transition: transform 550ms cubic-bezier(0.3, 1.3, 0.5, 1);
+  transition: transform 700ms linear(0, 0.12 8%, 0.42 20%, 0.78 32%, 1 42%, 1.055 49%, 1.07 54%, 1.055 60%, 1 69%, 0.98 75%, 0.975 79%, 0.985 84%, 1 90%, 1.004 94%, 1);
+}
+.project-continuous-layout .concept-block .concept-scene-caption.concept-scene-arrival {
+  inset-block: auto calc(var(--city-visible) + 6vh);
+  transform: none;
+  filter: none;
+}
+.concept-scene-arrival p { opacity: 0; transition: opacity 200ms ease-out; }
+.concept-scene-arrival[data-arrived] p { opacity: 1; transition: opacity 300ms ease-out 350ms; }
+html:has(.concept-art-overview[data-arrived]) .site-overlay .overlay-footer > * { opacity: 0; }
+
+/* Unshaped Matter: both words slide in with trailing colors. */
+.concept-art-matter { height: 54vh; }
+.concept-words {
+  position: absolute;
+  inset-block-start: 69vh;
+  inset-inline: var(--concept-left) 5vw;
+  display: flex;
+  justify-content: center;
+  gap: 0.6em;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+  font-size: clamp(2.25rem, min(8vw, 17vh), 9rem);
+  font-weight: 900;
+  line-height: 1.15;
+  opacity: calc(var(--intro-media-opacity, 0) / 0.82);
+  --words-in: clamp(0, (var(--intro-media-progress, 0) - 0.1) * 2.4, 1);
+  --words-out: calc(1 - var(--words-in));
+  --words-trail: calc(0.04em + 0.8em * var(--words-out));
+}
+.concept-block .project-introduction-media .concept-words p {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: -0.03em;
+}
+.concept-word-walk {
+  transform: translateX(calc(-50vw * var(--words-out)));
+  text-shadow: calc(-1 * var(--words-trail)) 0 #e7822f, calc(-2 * var(--words-trail)) 0 #f8e132, calc(-3 * var(--words-trail)) 0 #f8e132;
+}
+.concept-word-talk {
+  transform: translateX(calc(50vw * var(--words-out)));
+  text-shadow: var(--words-trail) 0 #e7822f, calc(2 * var(--words-trail)) 0 #f8e132, calc(3 * var(--words-trail)) 0 #f8e132;
+}
+.concept-art-storyboard {
+  inset-block-start: 10vh;
+  inset-inline: auto 4vw;
+  width: 42vw;
+  height: 80vh;
+}
+.concept-art-storyboard img { margin-inline-start: auto; }
+
+.project-continuous-layout .concept-block .project-introduction-scene {
+  inset-inline: var(--concept-left) 5vw;
+  width: auto;
+}
+.project-continuous-layout .concept-block .project-introduction-scene p { width: auto; }
+.project-continuous-layout .concept-block .concept-scene-title {
+  inset-block-start: 22%;
+  color: var(--concept-accent);
+}
+.project-continuous-layout .concept-scene-title p {
+  margin-block: 0 0.3em;
+  font-size: clamp(0.9375rem, 1.8vw, 2rem);
+  font-weight: 300;
+}
+.project-continuous-layout .concept-scene-title h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, min(5.6vw, 13vh), 7rem);
+  line-height: 1.05;
+}
+.project-continuous-layout .concept-block .concept-scene-caption {
+  inset-block-start: 81%;
+  transform: translateY(-50%);
+}
+.project-continuous-layout .concept-block .concept-scene-caption p {
+  max-width: 44ch;
+  margin: 0;
+  font-size: clamp(1rem, min(2vw, 4.6vh), 2.25rem);
+  line-height: 1.3;
+}
+.project-continuous-layout .concept-block .concept-scene-closing {
+  inset-block-start: 50%;
+  inset-inline-end: 49vw;
+}
+.project-continuous-layout .concept-block .concept-scene-closing p {
+  font-size: clamp(1rem, min(2vw, 4.6vh), 2.25rem);
+  line-height: 1.3;
+}
+.project-continuous-layout .concept-block .concept-scene-closing p + p { font-size: 1rem; }
+.concept-block .project-introduction-scene a { text-decoration: underline; text-underline-offset: 0.25em; }
+
+/* Short landscape screens: keep two-line titles clear of the top bar. */
+@media screen and (min-width: 768px) and (max-height: 500px) {
+  .project-continuous-layout .concept-block .concept-scene-title { inset-block-start: 27%; }
+  .project-continuous-layout .concept-scene-title h1 { font-size: 10vh; }
+  .concept-art-title { inset-block-start: 42vh; height: 48vh; }
+}
+
+@media screen and (max-width: 767px) {
+  .concept-block { --concept-left: var(--intro-content-left); }
+  .concept-art { inset-block-start: 18vh; height: 34vh; }
+  /* Below the sidebar links the city can use the full width. */
+  .concept-block { --city-left: -25vw; --city-width: min(220vw, 105vh); }
+  .concept-art-overview {
+    inset-block-start: auto;
+    height: calc(var(--city-visible) + 6vh);
+  }
+  /* A whole sequence is too small to read beside the sidebar. Pan across it. */
+  .concept-art:is(.concept-art-reveal, .concept-art-pan) img {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    object-fit: cover;
+    object-position: calc(clamp(0, (var(--intro-media-progress, 0) - 0.15) * 1.45, 1) * 100%) center;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 92%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 5%, #000 92%, transparent);
+  }
+  .concept-art-title { inset-block-start: 42vh; }
+  .concept-words { inset-block-start: 56vh; font-size: 11vw; }
+  .project-continuous-layout .concept-block .concept-scene-title { inset-block-start: 33%; }
+  .concept-art-storyboard {
+    inset-block-start: 18vh;
+    inset-inline: var(--concept-left) auto;
+    width: calc(95vw - var(--concept-left));
+    height: 40vh;
+  }
+  .project-continuous-layout .concept-block .concept-scene-caption { inset-block-start: 64%; }
+  .project-continuous-layout .concept-block .concept-scene-closing {
+    inset-block-start: 68%;
+    inset-inline-end: 5vw;
+  }
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+  .concept-stack {
+    --stack-green: 1;
+    --stack-gray: 1;
+    --stack-pink: 1;
+    --stack-gap: 0;
+    --stack-fall: 0;
+    --stack-sam: 1;
+  }
+  .concept-words { --words-in: 1; }
+  .concept-art-overview { --city-sink: 0; opacity: var(--intro-media-opacity, 0); transition: opacity 300ms; }
+  .concept-art-overview img, .concept-art-overview[data-arrived] img { transform: none; transition: none; }
+  .concept-scene-arrival p, .concept-scene-arrival[data-arrived] p { opacity: 1; transition: none; }
+  .concept-art:is(.concept-art-reveal, .concept-art-pan) img {
+    width: auto;
+    height: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
 @media print {
+  .concept-block :is(.project-introduction-experience, .project-introduction-media, .project-introduction-scenes, .project-introduction-scene, .concept-art) {
+    position: static;
+    width: auto;
+    height: auto;
+    opacity: 1;
+    filter: none;
+    transform: none !important;
+  }
+  .concept-art:not(.concept-art-storyboard, .concept-art-overview), .concept-words { display: none; }
+  .concept-art-overview img { position: static; transform: none; translate: none; }
+  .concept-scene-arrival p { opacity: 1; }
+}
+
+@media print {
+  .senseeer-diagram, .prototype-view { display: none; }
   .project-continuous-layout .project-cinematic-track { height: auto !important; }
   .project-continuous-layout [data-project-intro] { position: static; height: auto; }
   .project-natural-layout [data-project-content-height] {

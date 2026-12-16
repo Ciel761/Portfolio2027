@@ -159,8 +159,12 @@
       const bio = doc.querySelector('.home-biography');
       const summary = bio.querySelector('summary');
       const nav = doc.querySelector('.overlay-nav');
-      assert(!bio.open && summary.getBoundingClientRect().bottom <= nav.getBoundingClientRect().top,
-        'Compact opening and bio control must fit above navigation');
+      const navBox = nav.getBoundingClientRect();
+      assert(navBox.top === 0 && doc.querySelector('#home > h1').getBoundingClientRect().top >= navBox.bottom
+        && !bio.open && summary.getBoundingClientRect().bottom <= win.innerHeight,
+        'Compact opening and bio control must fit below the top navigation');
+      assert(win.getComputedStyle(nav.closest('.site-overlay')).backgroundColor === 'rgba(0, 0, 0, 0)',
+        'Compact navigation must have no background color');
       summary.click();
       assert(bio.open && bio.querySelector('p').offsetHeight > 0, 'Full biography must open');
       summary.click();
@@ -281,6 +285,115 @@
     assert(win.getComputedStyle(intro).position === 'sticky', 'Introduction must remain sticky');
     assert(Math.abs(track.getBoundingClientRect().height - win.innerHeight * 10) < 1, 'Track must contain a viewport plus the 900vh hold');
     assert(intro.dataset.projectHold === '900', 'Original cinematic hold changed');
+  });
+
+  await check('SenseEER is a second cinematic section with its own 700vh track', 'research/immersive-scholarly-sensemaking.html', [], async (doc, win) => {
+    const block = doc.querySelector('#project-section-six');
+    const track = block.closest('.project-cinematic-track');
+    assert(block.querySelector('h1').textContent === 'SenseEER', 'Main title must be SenseEER');
+    assert(win.getComputedStyle(block).position === 'sticky', 'SenseEER must be sticky');
+    assert(Math.abs(track.getBoundingClientRect().height - win.innerHeight * 8) < 1, 'Track must contain a viewport plus the 700vh hold');
+    win.scrollTo(0, win.scrollY + track.getBoundingClientRect().top + win.innerHeight * 4.5);
+    await new Promise(resolve => setTimeout(resolve, 300));
+    assert(doc.querySelector('[data-project-nav][aria-current]').dataset.projectNav === 'section-six', 'SenseEER must be current');
+    assert(!block.inert && doc.querySelector('#project-section-three').inert, 'Only the visible sequence may be interactive');
+    assert(Number(block.querySelector('.senseeer-scene-below').style.getPropertyValue('--intro-scene-opacity')) === 1, 'Diagram scene must be visible');
+  });
+
+  await check('Build. Explore. Reconsider. is a cinematic section with persistent acts', 'research/immersive-scholarly-sensemaking.html', [], async (doc, win) => {
+    const block = doc.querySelector('#final-design');
+    const track = block.closest('.project-cinematic-track');
+    assert(block.querySelector('h1').textContent === 'Build. Explore. Reconsider.', 'Main title changed');
+    assert(Math.abs(track.getBoundingClientRect().height - win.innerHeight * 10) < 1, 'Track must contain a viewport plus the 900vh hold');
+    const act = block.querySelectorAll('.prototype-act')[1];
+    for (const progress of [0.45, 0.59]) {
+      win.scrollTo(0, win.scrollY + track.getBoundingClientRect().top + win.innerHeight * 9 * progress);
+      await new Promise(resolve => setTimeout(resolve, 300));
+      assert(doc.querySelector('[data-project-nav][aria-current]').dataset.projectNav === 'final-design', 'Final Design must be current');
+      assert(Number(act.style.getPropertyValue('--intro-scene-opacity')) === 1, 'Explore must stay visible through both of its views');
+    }
+  });
+
+  await check('Rusted Text is a light cinematic section', 'research/future-immersive-environments.html', [], async (doc, win) => {
+    const block = doc.querySelector('#project-rusted');
+    const track = block.closest('.project-cinematic-track');
+    assert(block.querySelector('h1').textContent === 'Rusted Text', 'Main title changed');
+    assert(Math.abs(track.getBoundingClientRect().height - win.innerHeight * 9.7) < 1, 'Track must contain a viewport plus the 870vh hold');
+    assert(win.getComputedStyle(block).backgroundColor === 'rgb(255, 255, 255)', 'Line art needs a white background');
+    win.scrollTo(0, win.scrollY + track.getBoundingClientRect().top + win.innerHeight * 8.7 * 0.425);
+    await new Promise(resolve => setTimeout(resolve, 300));
+    const current = doc.querySelector('[data-project-nav][aria-current]');
+    assert(current.dataset.projectNav === 'rusted', 'Rusted Text must be current');
+    assert(current.style.color === 'rgb(0, 0, 0)', 'Sidebar text must stay dark on white');
+    const visible = [...block.querySelectorAll('.concept-art')].filter(art => Number(win.getComputedStyle(art).opacity) > 0.5);
+    assert(visible.length === 1 && visible[0].querySelector('img').src.includes('rusted-paper'), 'Only the paper sequence must be visible');
+  });
+
+  await check('City of Information stacks, topples, and rebuilds', 'research/future-immersive-environments.html', [], async (doc, win) => {
+    const block = doc.querySelector('#project-city');
+    const track = block.closest('.project-cinematic-track');
+    const art = block.querySelector('.concept-stack').closest('[data-intro-media]');
+    const start = Number(art.dataset.start);
+    const span = Number(art.dataset.end) - start;
+    const hold = win.innerHeight * 12.7;
+    assert(Math.abs(track.getBoundingClientRect().height - win.innerHeight - hold) < 1, 'Track must contain a viewport plus the 1270vh hold');
+    const at = async progress => {
+      win.scrollTo(0, win.scrollY + track.getBoundingClientRect().top + hold * (start + span * progress));
+      // A busy browser can draw later than a fixed delay, so wait for real frames.
+      for (let n = 0; n < 3; n++) await new Promise(resolve => win.requestAnimationFrame(resolve));
+      await new Promise(resolve => setTimeout(resolve, 300));
+      const matrix = new win.DOMMatrix(win.getComputedStyle(block.querySelector('.concept-stack-pink')).transform);
+      return {
+        tilt: Math.atan2(matrix.b, matrix.a) * 180 / Math.PI,
+        sam: Number(win.getComputedStyle(block.querySelector('.concept-stack-sam')).opacity)
+      };
+    };
+    const built = await at(0.42);
+    const fallen = await at(0.57);
+    const fixed = await at(0.9);
+    assert(Math.abs(built.tilt) < 0.1 && built.sam === 0, 'The first stack must stand without Sam');
+    assert(fallen.tilt > 35, 'The unsupported stack must topple');
+    assert(Math.abs(fixed.tilt) < 0.1 && fixed.sam === 1, 'Sam must join the rebuilt stack');
+  });
+
+  await check('The finished city rises from the bottom edge and sinks away', 'research/future-immersive-environments.html', [], async (doc, win) => {
+    const block = doc.querySelector('#project-city');
+    const track = block.closest('.project-cinematic-track');
+    const art = block.querySelector('.concept-art-overview');
+    const image = art.querySelector('img');
+    const caption = block.querySelector('.concept-scene-arrival p');
+    const footer = doc.querySelector('.overlay-footer p');
+    const at = async (progress, wait) => {
+      win.scrollTo(0, win.scrollY + track.getBoundingClientRect().top + win.innerHeight * 12.7 * progress);
+      // A busy browser can draw later than a fixed delay, so wait for real frames.
+      for (let n = 0; n < 3; n++) await new Promise(resolve => win.requestAnimationFrame(resolve));
+      await new Promise(resolve => setTimeout(resolve, wait));
+    };
+    await at(0.78, 300);
+    assert(!art.hasAttribute('data-arrived') && image.getBoundingClientRect().top >= win.innerHeight - 1, 'The city must wait below the screen');
+    await at(0.858, 1700);
+    const city = image.getBoundingClientRect();
+    assert(city.top < win.innerHeight && city.bottom > win.innerHeight, 'The screen edge must crop the towers');
+    assert(caption.getBoundingClientRect().bottom <= city.top, 'The caption must sit above the city');
+    assert(win.getComputedStyle(caption).opacity === '1', 'The caption must appear');
+    assert(win.getComputedStyle(footer).opacity === '0', 'The footer must clear the towers');
+    await at(0.975, 300);
+    assert(image.getBoundingClientRect().top > city.top + 20, 'The city must sink with scroll');
+    await at(1.01, 900);
+    assert(win.getComputedStyle(art).opacity === '0', 'The city must be gone at the end');
+    assert(win.getComputedStyle(footer).opacity !== '0', 'The footer must return');
+  });
+
+  await check('Unshaped Matter brings Walk and Talk together', 'research/future-immersive-environments.html', [], async (doc, win) => {
+    const block = doc.querySelector('#project-unshaped');
+    const track = block.closest('.project-cinematic-track');
+    win.scrollTo(0, win.scrollY + track.getBoundingClientRect().top + win.innerHeight * 9.7 * 0.34);
+    await new Promise(resolve => setTimeout(resolve, 300));
+    assert(doc.querySelector('[data-project-nav][aria-current]').dataset.projectNav === 'unshaped', 'Unshaped Matter must be current');
+    const words = [...block.querySelectorAll('.concept-words p')];
+    assert(words.map(word => word.textContent).join(' ') === 'Walk Talk', 'Both words must be present');
+    assert(words.every(word => new win.DOMMatrix(win.getComputedStyle(word).transform).e === 0), 'Both words must have arrived');
+    assert(words[0].getBoundingClientRect().right < words[1].getBoundingClientRect().left, 'The words must not overlap');
   });
 
   await check('CSCW poster stays in News when its project is hidden', 'index.html', ['synthesis-infrastructure-foundation'], doc => {

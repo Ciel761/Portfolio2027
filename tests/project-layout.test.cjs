@@ -7,7 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../project-page.js'), 'utf8');
 
-function harness({ cinematic = true, reduced = false, viewport = 1000, methodsHeight = 1600, hash = '', mobile = false, withWheel = false, overviewEntrance = false } = {}) {
+function harness({ cinematic = true, reduced = false, viewport = 1000, methodsHeight = 1600, hash = '', mobile = false, withWheel = false, overviewEntrance = false, second = false } = {}) {
   let now = 0, id = 0;
   const listeners = new Map(), frames = new Map();
   const scrolls = [], historyCalls = [];
@@ -61,13 +61,17 @@ function harness({ cinematic = true, reduced = false, viewport = 1000, methodsHe
   const methods = ordinary('project-section-four', 'section-four', methodsHeight);
   const next = ordinary('project-section-five', 'section-five', 650, true);
   const related = ordinary('project-related-projects', 'related-projects', 400, true);
-  const intro = element({ 'data-project-dark': '' }, viewport);
+  const intro = element({ 'data-project-intro': '', 'data-project-dark': '' }, viewport);
   intro.id = 'project-section-three'; intro.dataset = { projectPart: 'section-three', projectHold: '900' };
   const scenes = [element(), element()];
   scenes[0].dataset = { start: '0', end: '0.2' }; scenes[1].dataset = { start: '0.2', end: '0.4' };
   const media = element(); media.dataset = { start: '0.1', end: '0.3' };
   intro.querySelectorAll = selector => selector === '[data-intro-scene]' ? scenes : [media];
-  order = [opening, overview, ...(cinematic ? [intro] : []), methods, next, related];
+  const later = element({ 'data-project-intro': '', 'data-project-dark': '' }, viewport);
+  later.id = 'project-section-six'; later.dataset = { projectPart: 'section-six', projectHold: '700' };
+  const laterScene = element(); laterScene.dataset = { start: '0', end: '1' };
+  later.querySelectorAll = selector => selector === '[data-intro-scene]' ? [laterScene] : [];
+  order = [opening, overview, ...(cinematic ? [intro] : []), methods, ...(second ? [later] : []), next, related];
   const regular = order.slice(1);
   const nav = order.map(block => {
     const link = element(); link.dataset.projectNav = block.dataset.projectPart; link.hash = '#' + block.id;
@@ -77,7 +81,7 @@ function harness({ cinematic = true, reduced = false, viewport = 1000, methodsHe
   const page = element();
   page.getBoundingClientRect = () => ({ top: -context.scrollY });
   page.querySelector = selector => ({ '.project-page-stage': stage, '[data-project-opening]': opening,
-    '#project-overview': overview, '[data-project-intro]': cinematic ? intro : null,
+    '#project-overview': overview,
     '[data-project-related]': related })[selector] || null;
   page.querySelectorAll = () => regular;
   context = {
@@ -102,7 +106,7 @@ function harness({ cinematic = true, reduced = false, viewport = 1000, methodsHe
   if (withWheel) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../wheel-scroll.js'), 'utf8'), context);
   vm.runInNewContext(source.replace(/\}\)\(\);\s*$/, `
     globalThis.testing = { measure, render, navigateTo, blockPosition, blockHold, partFromHash,
-      get introTrack() { return introTrack; } };
+      get introTrack() { return cinematics[0]?.track; }, get cinematics() { return cinematics; } };
   })();`), context);
   function advance(milliseconds) {
     const end = now + milliseconds;
@@ -282,11 +286,34 @@ test('layout reflow cannot overwrite cached cinematic progress before measuremen
   assert.equal(h.context.scrollY, h.api.blockPosition(2) + 4500);
 });
 
+test('a second cinematic section has its own track, hold and scene progress', () => {
+  const h = harness({ second: true });
+  assert.equal(h.api.cinematics.length, 2);
+  assert.equal(h.api.blockHold(2), 9000); assert.equal(h.api.blockHold(4), 7000);
+  assert.equal(h.api.blockPosition(5), h.api.blockPosition(4) + 8000);
+  h.scroll(h.api.blockPosition(4) + 3500);
+  assert.equal(h.current(), 'section-six');
+  assert.equal(h.api.cinematics[0].pinnedProgress, null); assert.equal(h.api.cinematics[1].pinnedProgress, 0.5);
+  assert.equal(h.api.cinematics[0].block.inert, true); assert.equal(h.api.cinematics[1].block.inert, false);
+  h.context.innerHeight = 800; h.api.measure();
+  assert.equal(h.context.scrollY, h.api.blockPosition(4) + 2800);
+});
+
 test('reduced motion navigates immediately and shows a stable cinematic scene', () => {
   const h = harness({ reduced: true }); h.api.navigateTo('section-four');
   assert.equal(h.context.scrollY, h.api.blockPosition(3));
   h.scroll(h.api.blockPosition(2) + 2250);
   assert.equal(h.scenes[1].style.values['--intro-scene-opacity'], '1.000');
+  assert.equal(h.scenes[0].style.values['--intro-scene-opacity'], '0.000');
+});
+
+test('a persistent scene stays visible with the active scene under reduced motion', () => {
+  const h = harness({ reduced: true }); h.scenes[0].setAttribute('data-intro-persist', '');
+  h.scenes[0].dataset = { start: '0', end: '0.4' };
+  h.scroll(h.api.blockPosition(2) + 2700);
+  assert.equal(h.scenes[0].style.values['--intro-scene-opacity'], '1.000');
+  assert.equal(h.scenes[1].style.values['--intro-scene-opacity'], '1.000');
+  h.scroll(h.api.blockPosition(2) + 4500);
   assert.equal(h.scenes[0].style.values['--intro-scene-opacity'], '0.000');
 });
 
@@ -313,8 +340,10 @@ test('desktop navigation text follows the dark section behind each link', () => 
   assert.equal(h.nav[0].style.color, '#fff');
 });
 
-test('mobile bottom navigation remains legible on its dark bar', () => {
+test('mobile top navigation text follows the section behind the bar', () => {
   const h = harness({ mobile: true, cinematic: false });
+  assert.equal(h.nav[0].style.color, '#000');
+  h.scroll(h.api.blockPosition(3) - 200);
   assert.equal(h.nav[0].style.color, '#fff');
 });
 

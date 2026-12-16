@@ -12,9 +12,6 @@
   const openingTitle = openingStage?.querySelector('#project-title');
   const regularBlocks = [...(page?.querySelectorAll('.project-regular-block') || [])];
   const blocks = openingBlock ? [openingBlock, ...regularBlocks] : [];
-  const introBlock = page?.querySelector('[data-project-intro]');
-  const introScenes = [...(introBlock?.querySelectorAll('[data-intro-scene]') || [])];
-  const introMedia = [...(introBlock?.querySelectorAll('[data-intro-media]') || [])];
   const relatedBlock = page?.querySelector('[data-project-related]');
   const navLinks = [...document.querySelectorAll('[data-project-nav]')];
   const contrastTargets = [...new Set([...navLinks, ...document.querySelectorAll(
@@ -38,33 +35,36 @@
     block.setAttribute('data-visible', '');
   });
 
-  // Only the cinematic sequence gets an extended scroll track. Its original
-  // section, scenes, media, hold and rendering formulas remain intact.
-  let introTrack = null;
-  if (introBlock) {
-    introTrack = document.createElement('div');
-    introTrack.className = 'project-cinematic-track';
-    introBlock.before(introTrack);
-    introTrack.append(introBlock);
-  }
+  // Each cinematic section gets its own extended scroll track and keeps its
+  // scenes, media and hold. Pages can have any number of them.
+  const cinematics = blocks.filter(block => block.hasAttribute('data-project-intro')).map(block => {
+    const track = document.createElement('div');
+    track.className = 'project-cinematic-track';
+    block.before(track);
+    track.append(block);
+    return {
+      block, track,
+      scenes: [...block.querySelectorAll('[data-intro-scene]')],
+      media: [...block.querySelectorAll('[data-intro-media]')],
+      hold: 0, pinnedProgress: null, measuredTop: null
+    };
+  });
+  const cinematicFor = block => cinematics.find(item => item.block === block);
 
   let frame = 0;
   let navigationFrame = 0;
   let viewport = 0;
   let measuredWidth = 0;
-  let cinematicHold = 0;
-  let pinnedProgress = null;
-  let measuredIntroTop = null;
   let openingTitleInset = 0;
+  let revealedLink = null;
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const wheelScroll = window.createWheelScroll?.({
     // Reading sections use native input. Retain the previous wheel glide only
     // while the cinematic viewport is pinned.
-    isEnabled: () => {
-      if (!introTrack) return false;
-      const start = sectionTop(introBlock);
-      return scrollY >= start && scrollY < start + cinematicHold;
-    },
+    isEnabled: () => cinematics.some(({ block, hold }) => {
+      const start = sectionTop(block);
+      return scrollY >= start && scrollY < start + hold;
+    }),
     onInput: () => cancelNavigation(false),
     onIdle() {}
   });
@@ -79,7 +79,7 @@
   }
 
   function sectionTop(block) {
-    const element = block === introBlock ? introTrack : block;
+    const element = cinematicFor(block)?.track || block;
     return scrollY + element.getBoundingClientRect().top;
   }
 
@@ -89,7 +89,7 @@
   }
 
   function blockHold(index) {
-    return blocks[index] === introBlock ? cinematicHold : blocks[index].offsetHeight;
+    return cinematicFor(blocks[index])?.hold ?? blocks[index].offsetHeight;
   }
 
   function measure() {
@@ -97,25 +97,26 @@
     const resized = viewport > 0 && (nextViewport !== viewport || innerWidth !== measuredWidth);
     // Use the last rendered progress: responsive reflow above the track may
     // already have moved its live bounds by the time resize is delivered.
-    const introTop = introTrack ? sectionTop(introBlock) : null;
-    const movedTrack = measuredIntroTop !== null && Math.abs(introTop - measuredIntroTop) > 1;
-    const previousProgress = resized || movedTrack ? pinnedProgress : null;
+    const pinned = cinematics.find(item => item.pinnedProgress !== null);
+    const previousProgress = pinned && (resized || Math.abs(sectionTop(pinned.block) - pinned.measuredTop) > 1)
+      ? pinned.pinnedProgress : null;
     if (resized) cancelNavigation();
     viewport = nextViewport;
     measuredWidth = innerWidth;
     if (openingStage) {
       openingTitleInset = parseFloat(getComputedStyle(openingBlock).paddingBlockStart) || 0;
     }
-    if (introTrack) {
-      const configuredHold = parseFloat(introBlock.dataset.projectHold);
-      cinematicHold = (Number.isFinite(configuredHold) ? Math.max(0, configuredHold) : 900) * viewport / 100;
-      introTrack.style.height = `${viewport + cinematicHold}px`;
-      // Preserve scene progress on resize without repositioning ordinary text.
-      if (previousProgress !== null) {
-        scrollTo({ top: sectionTop(introBlock) + previousProgress * cinematicHold, behavior: 'auto' });
-      }
+    cinematics.forEach(item => {
+      const configuredHold = parseFloat(item.block.dataset.projectHold);
+      item.hold = (Number.isFinite(configuredHold) ? Math.max(0, configuredHold) : 900) * viewport / 100;
+      item.track.style.height = `${viewport + item.hold}px`;
+    });
+    // Measure after every track has its height: each one moves those below it.
+    cinematics.forEach(item => { item.measuredTop = sectionTop(item.block); });
+    // Preserve scene progress on resize without repositioning ordinary text.
+    if (previousProgress !== null) {
+      scrollTo({ top: sectionTop(pinned.block) + previousProgress * pinned.hold, behavior: 'auto' });
     }
-    measuredIntroTop = introTop;
     render();
   }
 
@@ -160,35 +161,40 @@
     navigationFrame = requestAnimationFrame(tick);
   }
 
-  function rangeOpacity(progress, start, end) {
+  // Timed arrivals (data-intro-arrive) play their own CSS entrance, so only
+  // their exit follows the scroll.
+  function rangeOpacity(progress, start, end, arrives = false) {
     const duration = Math.max(0.001, end - start);
     const fade = Math.min(0.04, duration / 3);
-    const fadeIn = smoothstep((progress - start) / fade);
+    const fadeIn = arrives ? Number(progress >= start) : smoothstep((progress - start) / fade);
     const fadeOut = smoothstep((end - progress) / fade);
     return Math.min(fadeIn, fadeOut);
   }
 
-  function renderIntroduction(pageScroll) {
-    if (!introBlock || !introScenes.length) return;
-    const introIndex = blocks.indexOf(introBlock);
-    const hold = blockHold(introIndex);
-    const progress = hold > 0
-      ? clamp((pageScroll - blockPosition(introIndex)) / hold, 0, 1)
-      : 1;
+  function renderArrival(element, progress, start, end) {
+    const arrives = element.hasAttribute('data-intro-arrive');
+    if (arrives) element.toggleAttribute('data-arrived', progress >= start && progress < end);
+    return arrives;
+  }
+
+  function renderCinematic({ block, scenes, media: mediaItems, hold }) {
+    if (!scenes.length) return;
+    const progress = hold > 0 ? clamp((scrollY - sectionTop(block)) / hold, 0, 1) : 1;
     const activeScene = reduced.matches
-      ? introScenes.reduce((closest, scene) => {
+      ? scenes.filter(scene => !scene.hasAttribute('data-intro-persist')).reduce((closest, scene) => {
           const middle = (parseFloat(scene.dataset.start) + parseFloat(scene.dataset.end)) / 2;
           const distance = Math.abs(progress - middle);
           return !closest || distance < closest.distance ? { scene, distance } : closest;
         }, null)?.scene
       : null;
 
-    introScenes.forEach(scene => {
+    scenes.forEach(scene => {
       const start = parseFloat(scene.dataset.start) || 0;
       const end = parseFloat(scene.dataset.end) || 1;
+      const arrives = renderArrival(scene, progress, start, end);
       const opacity = reduced.matches
-        ? Number(scene === activeScene)
-        : rangeOpacity(progress, start, end);
+        ? Number(scene.hasAttribute('data-intro-persist') ? progress >= start && progress < end : scene === activeScene)
+        : rangeOpacity(progress, start, end, arrives);
       const localProgress = clamp((progress - start) / Math.max(0.001, end - start), 0, 1);
       scene.style.setProperty('--intro-scene-opacity', opacity.toFixed(3));
       scene.style.setProperty('--intro-scene-shift', `${((0.5 - localProgress) * 20).toFixed(2)}vh`);
@@ -196,14 +202,16 @@
       scene.style.pointerEvents = opacity >= 0.5 ? 'auto' : 'none';
     });
 
-    introMedia.forEach(media => {
+    mediaItems.forEach(media => {
       const start = parseFloat(media.dataset.start) || 0;
       const end = parseFloat(media.dataset.end) || 1;
+      const arrives = renderArrival(media, progress, start, end);
       const opacity = reduced.matches
         ? Number(progress >= start && progress <= end)
-        : rangeOpacity(progress, start, end) * 0.82;
+        : rangeOpacity(progress, start, end, arrives) * 0.82;
       const localProgress = clamp((progress - start) / Math.max(0.001, end - start), 0, 1);
       media.style.setProperty('--intro-media-opacity', opacity.toFixed(3));
+      media.style.setProperty('--intro-media-progress', localProgress.toFixed(4));
       media.style.setProperty('--intro-media-shift', `${((0.5 - localProgress) * 18).toFixed(2)}vh`);
       const blurRange = media.hasAttribute('data-intro-quote') ? 7 : 18;
       media.style.setProperty('--intro-media-blur', `${((1 - opacity) * blurRange).toFixed(2)}px`);
@@ -237,7 +245,7 @@
 
   function render() {
     frame = 0;
-    const bounds = blocks.map(block => (block === introBlock ? introTrack : block).getBoundingClientRect());
+    const bounds = blocks.map(block => (cinematicFor(block)?.track || block).getBoundingClientRect());
     if (overviewGrid) {
       const overviewTop = bounds[blocks.indexOf(overviewBlock)].top + overviewGrid.offsetTop;
       const progress = smoothstep((viewport - overviewTop) / Math.max(1, viewport * 0.25));
@@ -251,7 +259,7 @@
     const maximum = Math.max(0, document.scrollingElement.scrollHeight - innerHeight);
     if (maximum > 0 && scrollY >= maximum - 2) activeIndex = blocks.length - 1;
     const activeBlock = blocks[activeIndex];
-    const introActive = activeBlock === introBlock;
+    const introActive = Boolean(cinematicFor(activeBlock));
     root.toggleAttribute('data-project-intro-active', introActive);
 
     const overlapsViewport = block => {
@@ -261,19 +269,18 @@
     const relatedVisible = overlapsViewport(relatedBlock);
     root.toggleAttribute('data-project-related-active', relatedVisible);
     root.classList.toggle('overlay-always-clear', relatedVisible);
-    if (introBlock) {
-      const visible = overlapsViewport(introBlock);
-      introBlock.inert = !visible;
-      introBlock.setAttribute('aria-hidden', String(!visible));
-    }
-    renderIntroduction(scrollY - pageTop());
-    if (introTrack && innerHeight === viewport && innerWidth === measuredWidth
-      && Math.abs(sectionTop(introBlock) - measuredIntroTop) <= 1) {
-      const local = scrollY - sectionTop(introBlock);
+    cinematics.forEach(item => {
+      const visible = overlapsViewport(item.block);
+      item.block.inert = !visible;
+      item.block.setAttribute('aria-hidden', String(!visible));
+      renderCinematic(item);
+      const top = sectionTop(item.block);
+      if (innerHeight !== viewport || innerWidth !== measuredWidth || Math.abs(top - item.measuredTop) > 1) return;
+      const local = scrollY - top;
       // Native scroll offsets can round a fractional track boundary by < 1px.
-      pinnedProgress = local >= -1 && local <= cinematicHold + 1 && cinematicHold > 0
-        ? clamp(local / cinematicHold, 0, 1) : null;
-    }
+      item.pinnedProgress = local >= -1 && local <= item.hold + 1 && item.hold > 0
+        ? clamp(local / item.hold, 0, 1) : null;
+    });
 
     // Each section owns its background. Match overlay text to the surface
     // directly behind it when a white/black section boundary crosses the screen.
@@ -285,14 +292,34 @@
     root.style.setProperty('--overlay-foreground', darkAt(readingLine) ? '#fff' : '#000');
     contrastTargets.forEach(target => {
       const rect = target.getBoundingClientRect();
-      const bottomNav = mobile.matches && !introActive && navLinks.includes(target);
-      target.style.color = bottomNav || darkAt(rect.top + rect.height / 2) ? '#fff' : '#000';
+      target.style.color = darkAt(rect.top + rect.height / 2) ? '#fff' : '#000';
     });
+    // The phone bar has no fill, so its blur is tuned to the section behind it.
+    const navRect = navLinks[0]?.getBoundingClientRect();
+    root.toggleAttribute('data-project-nav-dark', Boolean(mobile.matches && navRect
+      && darkAt(navRect.top + navRect.height / 2)));
 
     navLinks.forEach(link => {
       const current = link.dataset.projectNav === activeBlock.dataset.projectPart;
       link.toggleAttribute('aria-current', current);
       if (current) link.setAttribute('aria-current', 'location');
+    });
+    revealCurrentLink(introActive);
+  }
+
+  // The phone bar is wider than the screen on long projects. Center the current
+  // link once per section change, leaving the reader's own swipes alone.
+  function revealCurrentLink(introActive) {
+    const link = mobile.matches && !introActive ? navLinks.find(item => item.hasAttribute('aria-current')) : null;
+    if (link === revealedLink) return;
+    revealedLink = link;
+    const nav = link?.parentElement;
+    if (!nav) return;
+    const linkRect = link.getBoundingClientRect();
+    const navRect = nav.getBoundingClientRect();
+    nav.scrollTo({
+      left: nav.scrollLeft + linkRect.left + linkRect.width / 2 - navRect.left - navRect.width / 2,
+      behavior: reduced.matches ? 'auto' : 'smooth'
     });
   }
 
@@ -329,7 +356,7 @@
   addEventListener('resize', measure);
   function restoreNavigation() {
     // Plain document sections can use the browser's saved scroll position.
-    if (overviewBlock && !introBlock) cancelNavigation();
+    if (overviewBlock && !cinematics.length) cancelNavigation();
     else navigateTo(partFromHash(), 'auto');
   }
   addEventListener('popstate', restoreNavigation);
