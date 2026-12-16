@@ -34,6 +34,7 @@
     let syncReleaseTimer = 0;
     let syncingFromPage = false;
     const scrollRange = () => Math.max(0, items.at(-1).offsetLeft - items[0].offsetLeft);
+    const cardStride = () => items.length > 1 ? items[1].offsetLeft - items[0].offsetLeft : 1;
     const scale = distance => distance <= 1
       ? 1.5 - distance * 0.6
       : Math.max(0.1, 0.9 - (distance - 1) * 0.1);
@@ -79,8 +80,11 @@
 
     function render() {
       renderFrame = 0;
+      const stride = cardStride();
+      // Safari can run deferred scripts before the stylesheets apply, when the cards
+      // are still stacked. The ResizeObserver renders again once they form a row.
+      if (stride <= 0) return;
       const firstOffset = items[0].offsetLeft;
-      const stride = items.length > 1 ? items[1].offsetLeft - firstOffset : 1;
       const position = clamp(row.scrollLeft / stride, 0, cards.length - 1);
       const nearest = Math.round(position);
       const lowerFocus = Math.floor(position);
@@ -135,8 +139,8 @@
       clearTimeout(syncReleaseTimer);
       syncReleaseTimer = setTimeout(() => {
         carousel.removeAttribute('data-page-sync');
-        const stride = items.length > 1 ? items[1].offsetLeft - items[0].offsetLeft : 1;
-        scrollToCard(Math.round(row.scrollLeft / stride));
+        const stride = cardStride();
+        if (stride > 0) scrollToCard(Math.round(row.scrollLeft / stride));
       }, 80);
       if (Math.abs(row.scrollLeft - target) < 0.5) return;
       syncingFromPage = true;
@@ -179,7 +183,9 @@
     }, true);
 
     dots.forEach((dot, index) => dot.addEventListener('click', () => scrollToCard(index)));
-    new ResizeObserver(render).observe(row);
+    const resizeObserver = new ResizeObserver(render);
+    resizeObserver.observe(row);
+    resizeObserver.observe(items[0]);
     reduced.addEventListener('change', render);
     render();
   });
@@ -194,6 +200,7 @@
     };
     addEventListener('scroll', updateDocumentTheme, { passive: true });
     addEventListener('resize', updateDocumentTheme);
+    addEventListener('load', updateDocumentTheme);
     updateDocumentTheme();
   }
 })();

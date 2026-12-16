@@ -19,6 +19,8 @@ Case-study content grids and their contents use zero margins, including paragrap
 
 The homepage and every project page use the same base sidebar rules in `overlay.css`. On narrow screens, ordinary project sections use a horizontally scrolling bottom bar. Below 768px, the cinematic introduction keeps the sidebar in its own column, with scene text, media, and ambient quotes laid out beside it. Its inactive links stay at 65% opacity without blur because touch has no hover state.
 
+On desktop, the homepage and every project page blur content as it passes under the top, bottom, and left edges, so the fixed labels stay readable. `edge-blur.css` defines this, and each page needs the `.edge-blur` element directly before `.site-overlay`. `--edge-blur-block` and `--edge-blur-inline` set where the blur reaches zero. Using the menu slides the left blur out to `65vw`, which replaces the full-page focus blur; hovering the current link or the top and bottom labels does not. Those labels always stay sharp. Phones, short screens, and print do not use it. The homepage adds `edge-blur-home`, which also turns it off wherever its narrow top bar is showing. Its extra `edge-blur-lift` layer turns black News cards gray under the black labels; `layout.js` sets its strength in `--home-edge-lift`.
+
 | Property | Value |
 | --- | --- |
 | Text size | `clamp(0.875rem, min(1.35vw, 2.4vh), 1.05rem)` |

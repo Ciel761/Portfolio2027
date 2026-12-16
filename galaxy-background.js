@@ -39,6 +39,24 @@
   let height = 0;
   let frame = 0;
   let lastScroll = scrollY;
+  let lastScrollTime = 0;
+
+  // Advance in 60Hz steps of elapsed time, so the motion keeps its speed when
+  // the display runs at 30Hz (Low Power Mode) or 120Hz.
+  const stepDuration = 1000 / 60;
+  let lastFrame = 0;
+  let pendingTime = 0;
+  function elapsedSteps(now) {
+    pendingTime += lastFrame ? Math.min(100, Math.max(0, now - lastFrame)) : stepDuration;
+    lastFrame = now;
+    const steps = Math.round(pendingTime / stepDuration);
+    pendingTime -= steps * stepDuration;
+    return steps;
+  }
+  function resetClock() {
+    lastFrame = 0;
+    pendingTime = 0;
+  }
 
   function randomLine() {
     return {
@@ -80,8 +98,9 @@
     return ((value % range) + range) % range;
   }
 
-  function draw() {
+  function draw(now) {
     frame = 0;
+    const steps = elapsedSteps(now);
     const foreground = getComputedStyle(root).getPropertyValue('--overlay-foreground').trim() || '#000';
     let animationActive = false;
 
@@ -91,8 +110,10 @@
       context.lineWidth = lineWidth;
 
       layers.forEach(layer => {
-        layer.stretch += (layer.targetStretch - layer.stretch) * 0.18;
-        layer.targetStretch *= 0.86;
+        for (let step = 0; step < steps; step++) {
+          layer.stretch += (layer.targetStretch - layer.stretch) * 0.18;
+          layer.targetStretch *= 0.86;
+        }
         const parallaxOffset = reducedMotion.matches ? 0 : scrollY * layer.parallax;
 
         layer.lines.forEach(line => {
@@ -116,6 +137,7 @@
     });
 
     if (animationActive) frame = requestAnimationFrame(draw);
+    else resetClock();
   }
 
   function requestDraw() {
@@ -123,8 +145,14 @@
   }
 
   function handleScroll() {
-    const scrollDisplacement = scrollY - lastScroll;
+    // Scroll events arrive once per frame. Scale longer frames back to 60Hz so
+    // the streaks keep their length; a gap over 100ms starts a new gesture.
+    const now = performance.now();
+    const elapsed = now - lastScrollTime;
+    const frames = elapsed < 100 ? Math.max(1, elapsed / stepDuration) : 1;
+    const scrollDisplacement = (scrollY - lastScroll) / frames;
     lastScroll = scrollY;
+    lastScrollTime = now;
 
     surfaces.forEach(surface => {
       surface.layers.forEach(layer => {

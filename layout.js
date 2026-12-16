@@ -289,6 +289,8 @@
     const foregroundChannel = Math.round(255 * darkness);
     root.style.setProperty('--document-background', `rgb(${backgroundChannel} ${backgroundChannel} ${backgroundChannel})`);
     root.style.setProperty('--overlay-foreground', `rgb(${foregroundChannel} ${foregroundChannel} ${foregroundChannel})`);
+    // Dark cards are lifted under the black labels once the surface is nearly white.
+    root.style.setProperty('--home-edge-lift', Math.max(0, 1 - darkness * 5).toFixed(3));
     const contactVisible = blocks[index] === contactBlock
       || (progress > 0 && blocks[index + 1] === contactBlock);
     root.toggleAttribute('data-home-contact-active', contactVisible);

@@ -31,6 +31,23 @@
   const states = new Map();
   let frame = 0;
 
+  // Advance in 60Hz steps of elapsed time, so the motion keeps its speed when
+  // the display runs at 30Hz (Low Power Mode) or 120Hz.
+  const stepDuration = 1000 / 60;
+  let lastFrame = 0;
+  let pendingTime = 0;
+  function elapsedSteps(now) {
+    pendingTime += lastFrame ? Math.min(100, Math.max(0, now - lastFrame)) : stepDuration;
+    lastFrame = now;
+    const steps = Math.round(pendingTime / stepDuration);
+    pendingTime -= steps * stepDuration;
+    return steps;
+  }
+  function resetClock() {
+    lastFrame = 0;
+    pendingTime = 0;
+  }
+
   function render(card, value) {
     card.style.setProperty(
       '--jelly-transform',
@@ -47,19 +64,23 @@
     ));
   }
 
-  function tick() {
+  function tick(now) {
     frame = 0;
+    const steps = elapsedSteps(now);
     let moving = false;
     states.forEach((state, card) => {
-      Object.keys(state.value).forEach(key => {
-        const displacement = state.target[key] - state.value[key];
-        state.velocity[key] = (state.velocity[key] + displacement * 0.16) * 0.72;
-        state.value[key] += state.velocity[key];
-      });
+      for (let step = 0; step < steps; step++) {
+        Object.keys(state.value).forEach(key => {
+          const displacement = state.target[key] - state.value[key];
+          state.velocity[key] = (state.velocity[key] + displacement * 0.16) * 0.72;
+          state.value[key] += state.velocity[key];
+        });
+      }
       render(card, state.value);
       moving ||= !atRest(state);
     });
     if (moving) frame = requestAnimationFrame(tick);
+    else resetClock();
   }
 
   function animate() {
@@ -172,6 +193,7 @@
   reduced.addEventListener('change', () => {
     if (reduced.matches && frame) cancelAnimationFrame(frame);
     frame = 0;
+    resetClock();
     cards.forEach(card => reset(card, true));
   });
 })();

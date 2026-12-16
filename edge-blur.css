@@ -1,0 +1,103 @@
+/* Desktop edge blur: content softens gradually as it passes under the top,
+   bottom and left edges. Sits between the page and .site-overlay (1000).
+   Add the .edge-blur markup to a page to use it. */
+.edge-blur { display: none; }
+
+/* Registered so the left blur can slide. Older browsers jump instead. */
+@property --edge-blur-inline {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@media screen and (min-width: 768px) and (min-height: 521px) {
+  :root {
+    /* Where the blur reaches zero: by the resting title (10dvh) and before the
+       30vw text line. */
+    --edge-blur-block: max(10dvh, 4rem);
+    --edge-blur-inline: 27vw;
+  }
+
+  /* Keep the related-project dots clear of the bottom blur. */
+  .project-natural-layout:has(> .edge-blur) .related-card-indicator {
+    bottom: calc(var(--edge-blur-block) + 0.5rem);
+  }
+
+  .edge-blur {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* Each stronger layer covers less of the edge, and every layer eases out, so
+     no boundary shows. One mask joins all three sides without corner seams. */
+  .edge-blur > div {
+    --fade: calc(var(--reach) - var(--solid));
+    --ease-a: calc(var(--solid) + var(--fade) * 0.3);
+    --ease-b: calc(var(--solid) + var(--fade) * 0.7);
+    --block-stops:
+      #000 calc(var(--edge-blur-block) * var(--solid)),
+      rgb(0 0 0 / 0.78) calc(var(--edge-blur-block) * var(--ease-a)),
+      rgb(0 0 0 / 0.22) calc(var(--edge-blur-block) * var(--ease-b)),
+      transparent calc(var(--edge-blur-block) * var(--reach));
+    --inline-stops:
+      #000 calc(var(--edge-blur-inline) * var(--solid)),
+      rgb(0 0 0 / 0.78) calc(var(--edge-blur-inline) * var(--ease-a)),
+      rgb(0 0 0 / 0.22) calc(var(--edge-blur-inline) * var(--ease-b)),
+      transparent calc(var(--edge-blur-inline) * var(--reach));
+    --edge-mask:
+      linear-gradient(to bottom, var(--block-stops)),
+      linear-gradient(to top, var(--block-stops)),
+      linear-gradient(to right, var(--inline-stops));
+    position: absolute;
+    inset: 0;
+    -webkit-mask-image: var(--edge-mask);
+    mask-image: var(--edge-mask);
+  }
+
+  /* Literal filters: older Safari ignores variables in the prefixed property.
+     Contrast on the last layer pushes blurred text back towards its own white
+     or black surface, so labels stay readable without a tint per section. */
+  .edge-blur > :nth-child(1) { --solid: 0.6; --reach: 1; -webkit-backdrop-filter: blur(0.25px); backdrop-filter: blur(0.25px); }
+  .edge-blur > :nth-child(2) { --solid: 0.45; --reach: 0.88; -webkit-backdrop-filter: blur(0.75px); backdrop-filter: blur(0.75px); }
+  .edge-blur > :nth-child(3) { --solid: 0.3; --reach: 0.76; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+  .edge-blur > :nth-child(4) { --solid: 0.2; --reach: 0.66; -webkit-backdrop-filter: blur(4.5px) contrast(1.1); backdrop-filter: blur(4.5px) contrast(1.1); }
+
+  /* Homepage only: black News cards turn gray under the black top and bottom
+     labels. White stays white. layout.js fades this out on dark sections. */
+  .edge-blur > .edge-blur-lift {
+    --solid: 0.5;
+    --reach: 0.95;
+    --edge-mask:
+      linear-gradient(to bottom, var(--block-stops)),
+      linear-gradient(to top, var(--block-stops));
+    opacity: var(--home-edge-lift, 0);
+    -webkit-backdrop-filter: invert(1) brightness(0.45) invert(1);
+    backdrop-filter: invert(1) brightness(0.45) invert(1);
+  }
+
+  /* Using the menu extends the left blur over the content. This replaces the
+     full-page focus blur from overlay.css. */
+  html:has(.edge-blur) { --content-overlay-focus-blur: 0px; }
+  .edge-blur { transition: --edge-blur-inline 400ms ease-in-out; }
+  html.focus-on-overlay:not(.overlay-always-clear) .edge-blur:has(~ .site-overlay .overlay-nav:hover, ~ .site-overlay .overlay-nav :focus-visible) {
+    --edge-blur-inline: 65vw;
+  }
+  /* The top and bottom labels always stay sharp. Kept less specific than the
+     project-page.css rule that hides the footer over the city drawing. */
+  html.focus-on-content .edge-blur ~ * :is(.overlay-name, .overlay-footer > *, .project-overlay-home) {
+    opacity: 1;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edge-blur { transition-duration: 0ms !important; }
+}
+
+/* The homepage keeps its top bar up to these wider sizes (see layout.css). */
+@media screen and (max-width: 56rem), screen and (orientation: portrait) and (max-width: 64rem) {
+  .edge-blur-home { display: none; }
+}
