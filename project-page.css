@@ -791,6 +791,65 @@ html.overlay-always-clear .project-continuous-layout :is([data-project-content-h
   mask-composite: intersect;
 }
 
+/* Recordings of the prototype. Straight, thin fades keep the labels near the
+   sides readable. */
+.prototype-clip {
+  --clip-fade: 7%;
+  display: block;
+  height: auto;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--clip-fade), #000 calc(100% - var(--clip-fade)), transparent), linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--clip-fade), #000 calc(100% - var(--clip-fade)), transparent), linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.prototype-clip-scale-change { --view-ratio: 1.778; }
+/* The crop drops empty space above the entities. The black background meets
+   the section, so the fade only hides compression noise at the edge. */
+.prototype-clip-oscillation {
+  --view-ratio: 2.37;
+  --clip-fade: 3%;
+  object-position: 50% 100%;
+}
+/* The text layer covers the media, so let clicks through to playback controls.
+   Readable scenes set their own pointer events. */
+.project-continuous-layout .prototype-block .project-introduction-scenes { pointer-events: none; }
+.prototype-clip[controls] {
+  pointer-events: auto;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* Landscape screens play the clips as full backgrounds. The masks also dim
+   them toward the black section behind the menu and the copy. Playback
+   controls, phones and upright tablets keep the smaller framed version, where no label is cropped. */
+@media screen and (min-width: 768px) and (min-aspect-ratio: 4/3) and (prefers-reduced-motion: no-preference) {
+  .prototype-clip:not([controls]) {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    transform: scale(calc(1 + 0.05 * var(--intro-media-progress, 0)));
+  }
+  /* Raised so the statement stays above the copy as the headset looks up. */
+  .prototype-clip-scale-change:not([controls]) {
+    inset-block: -15vh 15vh;
+    -webkit-mask-image: linear-gradient(to right, rgb(0 0 0 / 0.3), #000 34%), linear-gradient(rgb(0 0 0 / 0.4) 15%, #000 32%, #000 68%, rgb(0 0 0 / 0.25) 87%, transparent);
+    mask-image: linear-gradient(to right, rgb(0 0 0 / 0.3), #000 34%), linear-gradient(rgb(0 0 0 / 0.4) 15%, #000 32%, #000 68%, rgb(0 0 0 / 0.25) 87%, transparent);
+  }
+  /* The entities fill the lower part of this frame, so it sits higher and
+     runs off the top of the screen to keep them above the copy. */
+  .prototype-clip-oscillation:not([controls]) {
+    inset: auto 0 27vh auto;
+    width: max(88vw, 120vh);
+    height: auto;
+    aspect-ratio: 16 / 9;
+    transform-origin: 60% 80%;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 8%), linear-gradient(#000 88%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 8%), linear-gradient(#000 88%, transparent);
+  }
+}
+
 .prototype-merge { --merge: clamp(0, (var(--intro-media-progress, 0) - 0.35) * 2.5, 1); }
 .prototype-merge-left { transform: translateX(calc(140px * var(--merge))); }
 .prototype-merge-right { transform: translateX(calc(-140px * var(--merge))); }

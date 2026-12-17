@@ -1,0 +1,95 @@
+/* Hubs, Indices and Incubators on the Hypertext page. Each is a light
+   cinematic section (concept-block in project-page.css); this file only adds
+   the note diagrams, which draw themselves from --intro-media-progress. */
+.hypertext-block { --concept-accent: #5f16c9; }
+
+/* Longer narratives need space between paragraphs. Margins stay at zero. */
+.dissertation-narrative { display: grid; gap: 0.9rem; }
+
+.note-diagram {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  color: #000;
+  --note-p: var(--intro-media-progress, 0);
+}
+.note-diagram-phone { display: none; }
+
+/* A step starts at --at (0 to 1 of its scene) and takes --for to finish. */
+.note-diagram .step { --s: clamp(0, (var(--note-p) - var(--at)) / var(--for, 0.07), 1); }
+.note-diagram .fade { opacity: var(--s); }
+.note-diagram .rise { opacity: var(--s); transform: translateY(calc(16px * (1 - var(--s)))); }
+.note-diagram .draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--s));
+  /* Hide the dot some browsers paint at a dash length of zero. */
+  opacity: min(1, var(--s) * 40);
+}
+.note-diagram .tip { opacity: clamp(0, (var(--s) - 0.85) * 8, 1); }
+.note-diagram .sort {
+  transform: translate(calc(var(--x) * (1 - var(--s))), calc(var(--y) * (1 - var(--s)))) rotate(calc(var(--r) * (1 - var(--s))));
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.note-page { fill: #fff; stroke: currentColor; stroke-width: 2; }
+.note-rule { stroke: currentColor; stroke-width: 1; opacity: 0.35; }
+.note-dot { fill: none; stroke: currentColor; stroke-width: 1.75; }
+.note-line { fill: none; stroke: var(--concept-accent); stroke-width: 2.5; }
+.note-line-time { stroke-dasharray: 5 7; }
+.note-tip { fill: var(--concept-accent); }
+.note-bar { fill: #d4d4d4; }
+.note-empty { fill: none; stroke: #9a9a9a; stroke-width: 1.5; stroke-dasharray: 5 6; }
+.note-chip { fill: #fff; stroke: currentColor; stroke-width: 1.5; }
+.note-chip-permanent { fill: #ece2fb; stroke: var(--concept-accent); }
+.note-diagram text { fill: currentColor; font-size: 17px; font-weight: 400; }
+.note-diagram .note-title { font-size: 21px; font-weight: 700; }
+.note-diagram .note-head { font-weight: 700; }
+.note-diagram .note-muted { fill: #666; }
+.note-diagram .note-link { fill: var(--concept-accent); text-decoration: underline; text-underline-offset: 3px; }
+
+/* The symbol from the paper talk: every pattern adds to the one before it. */
+.note-symbol { max-width: 46vw; margin-inline-end: auto; }
+.note-symbol .note-ring { fill: none; stroke: var(--concept-accent); stroke-width: 5; }
+.note-symbol .note-line { stroke-width: 4; }
+.note-symbol .note-line-time { stroke-dasharray: 9 9; }
+
+.project-continuous-layout .concept-block .note-scene-quote {
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+}
+.project-continuous-layout .concept-block .note-scene-quote blockquote { margin: 0; }
+.project-continuous-layout .concept-block .note-scene-quote blockquote p {
+  max-width: 24ch;
+  margin: 0;
+  font-size: clamp(1.375rem, min(4vw, 8vh), 4.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.note-scene-quote mark { color: var(--concept-accent); background: none; }
+.project-continuous-layout .concept-block .note-scene-quote .note-source {
+  max-width: 48ch;
+  margin-block-start: 1.25rem;
+  font-size: clamp(0.9375rem, 1.3vw, 1.25rem);
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+@media screen and (max-width: 767px) {
+  .note-diagram-wide { display: none; }
+  .note-diagram-phone { display: block; }
+  .note-symbol { max-width: 100%; }
+  /* A short, wide crop: less height means less of it is off screen. */
+  .note-art-strip { inset-block-start: 26vh; height: 18vh; }
+  .project-continuous-layout .concept-block .note-scene-quote { inset-block-start: 46%; }
+}
+
+/* Reduced motion shows every diagram complete. */
+@media screen and (prefers-reduced-motion: reduce) {
+  .note-diagram { --note-p: 1; }
+}
+
+/* The shared print rules drop the drawings and keep the scene text. */
+@media print {
+  .project-continuous-layout .concept-block .note-scene-quote blockquote p { font-size: 1.25rem; }
+}

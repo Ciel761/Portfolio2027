@@ -33,7 +33,8 @@
 
   /* Each stronger layer covers less of the edge, and every layer eases out, so
      no boundary shows. One mask joins all three sides without corner seams. */
-  .edge-blur > div {
+  .edge-blur > div,
+  .edge-blur::after {
     --fade: calc(var(--reach) - var(--solid));
     --ease-a: calc(var(--solid) + var(--fade) * 0.3);
     --ease-b: calc(var(--solid) + var(--fade) * 0.7);
@@ -65,6 +66,18 @@
   .edge-blur > :nth-child(3) { --solid: 0.3; --reach: 0.76; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
   .edge-blur > :nth-child(4) { --solid: 0.2; --reach: 0.66; -webkit-backdrop-filter: blur(4.5px) contrast(1.1); backdrop-filter: blur(4.5px) contrast(1.1); }
 
+  /* Menu use only: a stronger layer over the left side. It fades in below. */
+  .edge-blur::after {
+    content: "";
+    --solid: 0.5;
+    --reach: 0.9;
+    --edge-mask: linear-gradient(to right, var(--inline-stops));
+    opacity: 0;
+    transition: opacity 400ms ease-in-out;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
   /* Homepage only: black News cards turn gray under the black top and bottom
      labels. White stays white. layout.js fades this out on dark sections. */
   .edge-blur > .edge-blur-lift {
@@ -78,13 +91,15 @@
     backdrop-filter: invert(1) brightness(0.45) invert(1);
   }
 
-  /* Using the menu extends the left blur over the content. This replaces the
+  /* Using the menu extends the left blur past the center of the screen and
+     strengthens it. This replaces the
      full-page focus blur from overlay.css. */
   html:has(.edge-blur) { --content-overlay-focus-blur: 0px; }
   .edge-blur { transition: --edge-blur-inline 400ms ease-in-out; }
   html.focus-on-overlay:not(.overlay-always-clear) .edge-blur:has(~ .site-overlay .overlay-nav:hover, ~ .site-overlay .overlay-nav :focus-visible) {
-    --edge-blur-inline: 65vw;
+    --edge-blur-inline: 96vw;
   }
+  html.focus-on-overlay:not(.overlay-always-clear) .edge-blur:has(~ .site-overlay .overlay-nav:hover, ~ .site-overlay .overlay-nav :focus-visible)::after { opacity: 1; }
   /* The top and bottom labels always stay sharp. Kept less specific than the
      project-page.css rule that hides the footer over the city drawing. */
   html.focus-on-content .edge-blur ~ * :is(.overlay-name, .overlay-footer > *, .project-overlay-home) {
@@ -94,7 +109,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .edge-blur { transition-duration: 0ms !important; }
+  .edge-blur, .edge-blur::after { transition-duration: 0ms !important; }
 }
 
 /* The homepage keeps its top bar up to these wider sizes (see layout.css). */

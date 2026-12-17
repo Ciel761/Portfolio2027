@@ -35,6 +35,18 @@
     block.setAttribute('data-visible', '');
   });
 
+  // Where data-project-snap sections settle: the middle of each scene, or the
+  // data-rest points where its drawing is complete. One scene can list several,
+  // separated by spaces. Persistent scenes only label the others, so they have
+  // no resting point.
+  function restingPoints(block) {
+    return [...block.querySelectorAll('[data-intro-scene]:not([data-intro-persist])')].flatMap(scene => {
+      const { start, end, rest } = scene.dataset;
+      const points = rest ? rest.trim().split(/\s+/).map(parseFloat) : [(parseFloat(start) + parseFloat(end)) / 2];
+      return points.map(point => Math.min(1, Math.max(0, point)));
+    }).sort((a, b) => a - b);
+  }
+
   // Each cinematic section gets its own extended scroll track and keeps its
   // scenes, media and hold. Pages can have any number of them.
   const cinematics = blocks.filter(block => block.hasAttribute('data-project-intro')).map(block => {
@@ -46,6 +58,7 @@
       block, track,
       scenes: [...block.querySelectorAll('[data-intro-scene]')],
       media: [...block.querySelectorAll('[data-intro-media]')],
+      rests: block.hasAttribute('data-project-snap') ? restingPoints(block) : [],
       hold: 0, pinnedProgress: null, measuredTop: null
     };
   });
@@ -57,6 +70,32 @@
   let measuredWidth = 0;
   let openingTitleInset = 0;
   let revealedLink = null;
+  let settleTimer = 0;
+  let settlePending = false;
+  let settleDirection = 0;
+  let lastScrollY = scrollY;
+  let touching = false;
+  let gliding = false;
+  let scrollSamples = [];
+  const swipe = { last: 0, time: -Infinity, sign: 0, peak: 0, falling: 0, fading: false, leftover: false };
+
+  // Trackpads keep sending ever smaller wheel events after a swipe. Spot that
+  // fading tail so the glide can take over from it, and so the rest of the
+  // tail does not count as new input. Registered before the wheel helper.
+  addEventListener('wheel', event => {
+    const size = Math.abs(event.deltaY);
+    const sign = Math.sign(event.deltaY);
+    const now = performance.now();
+    const continues = now - swipe.time < 150 && (sign === swipe.sign || !sign);
+    swipe.leftover = gliding && continues && size <= 3 && event.deltaMode === 0;
+    swipe.peak = continues ? Math.max(swipe.peak, size) : size;
+    swipe.falling = continues && size <= swipe.last ? swipe.falling + 1 : 0;
+    swipe.fading = event.deltaMode === 0 && size <= 3 && swipe.peak >= 12 && swipe.falling >= 4;
+    swipe.last = size;
+    swipe.time = now;
+    if (sign) swipe.sign = sign;
+  }, { passive: true });
+
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const wheelScroll = window.createWheelScroll?.({
     // Reading sections use native input. Retain the previous wheel glide only
@@ -65,8 +104,8 @@
       const start = sectionTop(block);
       return scrollY >= start && scrollY < start + hold;
     }),
-    onInput: () => cancelNavigation(false),
-    onIdle() {}
+    onInput: () => { if (!swipe.leftover) cancelNavigation(false); },
+    onIdle: () => scheduleSettle()
   });
 
   function rootNumber(name, fallback) {
@@ -129,6 +168,74 @@
     if (cancelWheel) wheelScroll?.cancel();
     if (navigationFrame) cancelAnimationFrame(navigationFrame);
     navigationFrame = 0;
+    gliding = false;
+    clearTimeout(settleTimer);
+  }
+
+  // Once the reader's own scrolling stops inside a data-project-snap section,
+  // glide to a resting point. Menu links, page reflow and clicks never do.
+  function scheduleSettle() {
+    clearTimeout(settleTimer);
+    if (settlePending) settleTimer = setTimeout(settle, 80);
+  }
+
+  function settleTarget() {
+    const item = cinematics.find(({ block, hold, rests }) => {
+      const local = scrollY - sectionTop(block);
+      return rests.length && local > 0 && local < hold;
+    });
+    if (!item) return null;
+    const { block, hold, rests } = item;
+    const progress = (scrollY - sectionTop(block)) / hold;
+    const next = rests.find(rest => rest >= progress);
+    const previous = rests.findLast(rest => rest <= progress);
+    // Past the first or last scene, leave the reader free to exit.
+    if (previous === undefined && settleDirection < 0) return null;
+    if (next === undefined && settleDirection > 0) return null;
+    let rest = next ?? previous;
+    if (next !== undefined && previous !== undefined && next !== previous) {
+      // A quarter of the way along carries on in the same direction. If that
+      // leaves too far to go, settle on the closer one.
+      const travelled = (progress - previous) / (next - previous);
+      rest = travelled > (settleDirection < 0 ? 0.75 : 0.25) ? next : previous;
+      if (Math.abs(rest - progress) * hold > viewport) rest = travelled < 0.5 ? previous : next;
+    }
+    return Math.abs(rest - progress) * hold > viewport ? null : () => sectionTop(block) + rest * hold;
+  }
+
+  function settle() {
+    if (touching || navigationFrame || wheelScroll?.active || reduced.matches
+      || (window.visualViewport?.scale ?? 1) > 1.01) return;
+    settlePending = false;
+    const target = settleTarget();
+    const start = scrollY;
+    const distance = target ? Math.abs(target() - start) : 0;
+    if (distance < 2) return;
+    const duration = 600 + 600 * Math.min(1, distance / viewport);
+    const startTime = performance.now();
+    // Ease in and out, but leave at the speed the page is already moving so the
+    // reader's scroll and the glide read as one motion.
+    const limit = 3 * distance;
+    const carry = clamp(scrollSpeed(startTime) * duration, -limit, limit);
+    gliding = true;
+    const tick = now => {
+      const t = clamp((now - startTime) / duration, 0, 1);
+      const position = start + (target() - start) * smoothstep(t) + carry * t * (1 - t) * (1 - t);
+      scrollTo({ top: position, behavior: 'auto' });
+      render();
+      navigationFrame = t < 1 ? requestAnimationFrame(tick) : 0;
+      if (t === 1) gliding = false;
+    };
+    navigationFrame = requestAnimationFrame(tick);
+  }
+
+  // Pixels per millisecond over the last few scroll events; 0 once at rest.
+  function scrollSpeed(now) {
+    const recent = scrollSamples.filter(sample => now - sample.time < 70);
+    if (recent.length < 2) return 0;
+    const first = recent[0];
+    const last = recent[recent.length - 1];
+    return (last.y - first.y) / Math.max(8, last.time - first.time);
   }
 
   function navigationTarget(block) {
@@ -177,6 +284,23 @@
     return arrives;
   }
 
+  // Clips start over each time their scene arrives and stop when it leaves.
+  // Reduced motion, or a browser that blocks autoplay, gets playback controls.
+  function renderClip(clip, shown) {
+    const state = shown ? (reduced.matches ? 'manual' : 'auto') : 'off';
+    if (clip.dataset.clipState === state) return;
+    clip.dataset.clipState = state;
+    clip.controls = state === 'manual';
+    clip.pause();
+    if (state === 'off') return;
+    if (clip.currentTime > 0) clip.currentTime = 0;
+    if (state === 'auto') {
+      clip.play().catch(error => {
+        if (error.name === 'NotAllowedError' && clip.dataset.clipState === 'auto') clip.controls = true;
+      });
+    }
+  }
+
   function renderCinematic({ block, scenes, media: mediaItems, hold }) {
     if (!scenes.length) return;
     const progress = hold > 0 ? clamp((scrollY - sectionTop(block)) / hold, 0, 1) : 1;
@@ -211,6 +335,7 @@
         : rangeOpacity(progress, start, end, arrives) * 0.82;
       const localProgress = clamp((progress - start) / Math.max(0.001, end - start), 0, 1);
       media.style.setProperty('--intro-media-opacity', opacity.toFixed(3));
+      if (media.hasAttribute('data-intro-clip')) renderClip(media, opacity > 0);
       media.style.setProperty('--intro-media-progress', localProgress.toFixed(4));
       media.style.setProperty('--intro-media-shift', `${((0.5 - localProgress) * 18).toFixed(2)}vh`);
       const blurRange = media.hasAttribute('data-intro-quote') ? 7 : 18;
@@ -273,6 +398,8 @@
       const visible = overlapsViewport(item.block);
       item.block.inert = !visible;
       item.block.setAttribute('aria-hidden', String(!visible));
+      // Fetch clips once their section is on screen, ahead of their scenes.
+      if (visible) item.media.forEach(media => { if (media.preload === 'none') media.preload = 'auto'; });
       renderCinematic(item);
       const top = sectionTop(item.block);
       if (innerHeight !== viewport || innerWidth !== measuredWidth || Math.abs(top - item.measuredTop) > 1) return;
@@ -324,6 +451,7 @@
   }
 
   function navigateTo(part, behavior = 'smooth') {
+    settlePending = false;
     const block = blocks.find(item => item.dataset.projectPart === part) || openingBlock;
     if (behavior === 'auto' || block === overviewBlock || reduced.matches) {
       cancelNavigation();
@@ -348,10 +476,36 @@
 
   addEventListener('scroll', () => {
     if (!frame) frame = requestAnimationFrame(render);
+    if (scrollY !== lastScrollY) settleDirection = Math.sign(scrollY - lastScrollY);
+    lastScrollY = scrollY;
+    scrollSamples = [...scrollSamples.slice(-5), { time: performance.now(), y: scrollY }];
+    if (!navigationFrame) scheduleSettle();
   }, { passive: true });
-  if (!wheelScroll) addEventListener('wheel', cancelNavigation, { passive: true });
+  if (!wheelScroll) addEventListener('wheel', () => { if (!swipe.leftover) cancelNavigation(); }, { passive: true });
   ['touchstart', 'pointerdown', 'keydown', 'pagehide'].forEach(type => {
     addEventListener(type, () => cancelNavigation(), { passive: true });
+  });
+  // Only scrolling input may settle. These run after the cancelling listeners
+  // above, so a press or any other key stops a glide and leaves it stopped.
+  const scrollKeys = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
+  const setSettle = pending => {
+    settlePending = pending;
+    if (pending) scheduleSettle();
+  };
+  addEventListener('wheel', event => {
+    if (!event.deltaY || event.ctrlKey || swipe.leftover) return;
+    setSettle(true);
+    if (swipe.fading) settle();
+  }, { passive: true });
+  addEventListener('pointerdown', () => setSettle(false), { passive: true });
+  addEventListener('keydown', event => setSettle(scrollKeys.has(event.key)), { passive: true });
+  addEventListener('touchstart', () => { touching = true; }, { passive: true });
+  addEventListener('touchmove', () => setSettle(true), { passive: true });
+  ['touchend', 'touchcancel'].forEach(type => {
+    addEventListener(type, event => {
+      touching = event.touches.length > 0;
+      scheduleSettle();
+    }, { passive: true });
   });
   addEventListener('resize', measure);
   function restoreNavigation() {
